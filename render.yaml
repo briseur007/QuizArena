@@ -1,0 +1,29 @@
+# Déploiement de l'API sur Render (Blueprint) : Render → New → Blueprint → ce dépôt.
+# La base est sur MongoDB Atlas ; son URI est demandée à la création (jamais dans Git).
+services:
+  - type: web
+    name: quizarena-api
+    runtime: node
+    plan: free
+    region: frankfurt # proche du cluster Atlas (Paris)
+    rootDir: api
+    # --include=dev : TypeScript (devDependency) est nécessaire pour compiler,
+    # alors que NODE_ENV=production ferait sauter les devDependencies.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true # redéploie à chaque fusion sur main
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      # Derrière le proxy de Render : le rate limiting voit la vraie IP du client.
+      - key: TRUST_PROXY
+        value: "1"
+      # Secret de signature des JWT, généré aléatoirement par Render.
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      # À saisir lors de la création : mongodb+srv://…/quizarena?…
+      - key: MONGODB_URI
+        sync: false
