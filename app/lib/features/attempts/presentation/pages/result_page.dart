@@ -33,7 +33,7 @@ class ResultPage extends StatelessWidget {
           builder: (context, state) {
             void back() => context.canPop() ? context.pop() : context.go(Routes.home);
             return switch (state.status) {
-              ResultStatus.loading => const LoadingView(),
+              ResultStatus.loading => LoadingView(),
               ResultStatus.failure => SafeArea(
                 child: ErrorView(
                   message: state.message ?? 'Erreur',
@@ -72,7 +72,7 @@ class _ResultContent extends StatelessWidget {
 
         // Bilan
         Container(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(20),
           decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(20)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

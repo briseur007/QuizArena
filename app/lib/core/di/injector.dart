@@ -32,6 +32,7 @@ import '../network/api_client.dart';
 import '../network/auth_interceptor.dart';
 import '../router/pending_invite.dart';
 import '../storage/json_cache.dart';
+import '../theme/theme_cubit.dart';
 import '../storage/token_storage.dart';
 
 final getIt = GetIt.instance;
@@ -42,7 +43,9 @@ void configureDependencies() {
   // --- Stockage & réseau -------------------------------------------------
   getIt
     ..registerLazySingleton(() => TokenStorage(const FlutterSecureStorage()))
-    ..registerLazySingleton(() => JsonCache(SharedPreferencesAsync()))
+    ..registerLazySingleton(SharedPreferencesAsync.new)
+    ..registerLazySingleton(() => JsonCache(getIt()))
+    ..registerLazySingleton(() => ThemeStorage(getIt()))
     ..registerLazySingleton<AuthInterceptor>(() {
       final dio = getIt<Dio>();
       return AuthInterceptor(storage: getIt(), refreshClient: ApiClient.create(), retryClient: dio);
@@ -80,6 +83,7 @@ void configureDependencies() {
   // les autres sont créés pour chaque écran (factory).
   getIt
     ..registerLazySingleton(() => AuthBloc(getIt()))
+    ..registerLazySingleton(() => ThemeCubit(getIt()))
     ..registerLazySingleton(PendingInvite.new)
     ..registerFactory(() => JoinCourseCubit(getIt()))
     ..registerFactory(() => LoginCubit(getIt()))

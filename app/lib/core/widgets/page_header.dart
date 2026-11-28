@@ -25,7 +25,7 @@ class PageHeader extends StatelessWidget {
             tooltip: 'Retour',
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 32, height: 40),
-            icon: const AppIcon(AppIcons.back, size: 22),
+            icon: AppIcon(AppIcons.back, size: 22, color: AppColors.ink),
           ),
         ],
         Expanded(

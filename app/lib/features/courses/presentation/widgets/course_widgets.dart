@@ -26,17 +26,17 @@ class CourseTile extends StatelessWidget {
         children: [
           Container(
             width: 46,
-            padding: const EdgeInsets.all(12),
+            padding: EdgeInsets.all(12),
             decoration: BoxDecoration(color: badgeColor, borderRadius: BorderRadius.circular(12)),
             child: Text(Fmt.twoDigits(position), style: AppText.bold(16), textAlign: TextAlign.center),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(course.name, style: AppText.semibold(14), maxLines: 1, overflow: TextOverflow.ellipsis),
-                const SizedBox(height: 4),
+                SizedBox(height: 4),
                 Text(
                   '${course.teacherName} · ${Fmt.plural(course.quizCount, 'quiz disponible', 'quiz disponibles')}',
                   style: AppText.regular(10, color: AppColors.muted),
@@ -44,8 +44,8 @@ class CourseTile extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          const AppIcon(AppIcons.chevron, color: AppColors.muted),
+          SizedBox(width: 12),
+          AppIcon(AppIcons.chevron, color: AppColors.muted),
         ],
       ),
     );
@@ -85,12 +85,12 @@ class _JoinCourseCardState extends State<JoinCourseCard> {
         children: [
           Row(
             children: [
-              const AppIcon(AppIcons.plus, size: 20, color: AppColors.primary),
-              const SizedBox(width: 8),
+              AppIcon(AppIcons.plus, size: 20, color: AppColors.primary),
+              SizedBox(width: 8),
               Text('Rejoindre un cours', style: AppText.semibold(14)),
             ],
           ),
-          const SizedBox(height: 9),
+          SizedBox(height: 9),
           Row(
             children: [
               Expanded(
@@ -111,7 +111,7 @@ class _JoinCourseCardState extends State<JoinCourseCard> {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
               Material(
                 color: AppColors.primary,
                 borderRadius: BorderRadius.circular(8),
@@ -119,9 +119,9 @@ class _JoinCourseCardState extends State<JoinCourseCard> {
                   borderRadius: BorderRadius.circular(8),
                   onTap: widget.loading ? null : _submit,
                   child: Padding(
-                    padding: const EdgeInsets.all(6),
+                    padding: EdgeInsets.all(6),
                     child: widget.loading
-                        ? const SizedBox.square(
+                        ? SizedBox.square(
                             dimension: 15,
                             child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                           )
@@ -139,21 +139,21 @@ class _JoinCourseCardState extends State<JoinCourseCard> {
 
 /// Petite ligne d'information « ✓ Dernier quiz : 8/10… ».
 class InfoLine extends StatelessWidget {
-  const InfoLine({super.key, required this.icon, required this.text, this.color = AppColors.muted, this.iconColor});
+  const InfoLine({super.key, required this.icon, required this.text, this.color, this.iconColor});
 
   final AppIcons icon;
   final String text;
-  final Color color;
+  final Color? color;
   final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        AppIcon(icon, color: iconColor ?? color),
+        AppIcon(icon, color: iconColor ?? color ?? AppColors.muted),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(text, style: AppText.regular(11, color: color)),
+          child: Text(text, style: AppText.regular(11, color: color ?? AppColors.muted)),
         ),
       ],
     );

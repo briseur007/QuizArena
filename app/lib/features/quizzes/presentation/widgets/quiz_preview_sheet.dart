@@ -16,7 +16,7 @@ Future<void> showQuizPreview(BuildContext context, QuizEditorBloc bloc) {
     isScrollControlled: true,
     backgroundColor: AppColors.background,
     showDragHandle: true,
-    builder: (_) => BlocProvider.value(value: bloc, child: const _QuizPreview()),
+    builder: (_) => BlocProvider.value(value: bloc, child: _QuizPreview()),
   );
 }
 
@@ -47,55 +47,55 @@ class _QuizPreview extends StatelessWidget {
               Expanded(
                 child: ListView(
                   controller: scroll,
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  padding: EdgeInsets.symmetric(horizontal: 24),
                   children: [
                     Text(draft.title.isEmpty ? 'Sans titre' : draft.title, style: AppText.bold(22)),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4),
                     Text(
                       '${Fmt.plural(questions.length, 'question')} · ${draft.durationMinutes} min · '
                       '${Fmt.plural(draft.maxAttempts, 'tentative')}',
                       style: AppText.regular(12, color: AppColors.muted),
                     ),
                     if (written < questions.length) ...[
-                      const SizedBox(height: 2),
+                      SizedBox(height: 2),
                       Text(
                         '$written sur ${questions.length} écrites',
                         style: AppText.medium(12, color: AppColors.warning),
                       ),
                     ],
                     if (Fmt.schedule(draft.opensAt, draft.closesAt) case final schedule?) ...[
-                      const SizedBox(height: 2),
+                      SizedBox(height: 2),
                       Text(schedule, style: AppText.medium(12, color: AppColors.primary)),
                     ],
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16),
                     for (final (i, q) in questions.indexed) ...[
                       // Question prévue mais pas encore écrite : une ligne compacte.
                       if (q.isBlank)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
+                          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(15)),
                           child: Row(
                             children: [
                               Tag(Fmt.twoDigits(i + 1)),
-                              const SizedBox(width: 8),
+                              SizedBox(width: 8),
                               Expanded(
                                 child: Text('Pas encore écrite', style: AppText.medium(13, color: AppColors.muted)),
                               ),
-                              const Tag.warning('À ÉCRIRE'),
+                              Tag.warning('À ÉCRIRE'),
                             ],
                           ),
                         )
                       else
                         Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
+                          padding: EdgeInsets.all(14),
+                          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(15)),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
                                 children: [
                                   Tag(Fmt.twoDigits(i + 1)),
-                                  const SizedBox(width: 8),
+                                  SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
                                       q.text.isEmpty ? '(énoncé manquant)' : q.text,
@@ -114,7 +114,7 @@ class _QuizPreview extends StatelessWidget {
                                       SizedBox(
                                         width: 20,
                                         child: q.correctIndex == j
-                                            ? const AppIcon(AppIcons.check, size: 15, color: AppColors.success)
+                                            ? AppIcon(AppIcons.check, size: 15, color: AppColors.success)
                                             : null,
                                       ),
                                       Text(
@@ -152,7 +152,7 @@ class _QuizPreview extends StatelessWidget {
                           onPressed: state.isBusy ? null : () => send(const EditorSaveRequested()),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 15),
-                            side: const BorderSide(color: AppColors.primary),
+                            side: BorderSide(color: AppColors.primary),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           ),
                           child: Text('Enregistrer', style: AppText.semibold(14, color: AppColors.primary)),

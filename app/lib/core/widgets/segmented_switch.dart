@@ -45,7 +45,8 @@ class SegmentedSwitch<T> extends StatelessWidget {
       selected: isSelected,
       button: true,
       child: Material(
-        color: isSelected ? Colors.white : Colors.transparent,
+        // Mode sombre : teinte violette, plus visible qu'une surface foncée.
+        color: isSelected ? (AppColors.isDark ? AppColors.primarySoft : AppColors.surface) : Colors.transparent,
         borderRadius: BorderRadius.circular(9),
         child: InkWell(
           borderRadius: BorderRadius.circular(9),

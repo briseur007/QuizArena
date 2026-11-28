@@ -11,11 +11,11 @@ abstract final class AppText {
   static TextStyle _style(double size, FontWeight weight, Color color) =>
       TextStyle(fontFamily: family, fontSize: size, fontWeight: weight, height: 1.35, color: color);
 
-  static TextStyle regular(double size, {Color color = AppColors.ink}) => _style(size, FontWeight.w400, color);
+  static TextStyle regular(double size, {Color? color}) => _style(size, FontWeight.w400, color ?? AppColors.ink);
 
-  static TextStyle medium(double size, {Color color = AppColors.ink}) => _style(size, FontWeight.w500, color);
+  static TextStyle medium(double size, {Color? color}) => _style(size, FontWeight.w500, color ?? AppColors.ink);
 
-  static TextStyle semibold(double size, {Color color = AppColors.ink}) => _style(size, FontWeight.w600, color);
+  static TextStyle semibold(double size, {Color? color}) => _style(size, FontWeight.w600, color ?? AppColors.ink);
 
-  static TextStyle bold(double size, {Color color = AppColors.ink}) => _style(size, FontWeight.w700, color);
+  static TextStyle bold(double size, {Color? color}) => _style(size, FontWeight.w700, color ?? AppColors.ink);
 }

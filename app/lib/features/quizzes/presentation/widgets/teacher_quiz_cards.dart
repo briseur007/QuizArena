@@ -23,7 +23,7 @@ class PublishedQuizCard extends StatelessWidget {
     final schedule = isOpen ? Fmt.schedule(quiz.opensAt, quiz.closesAt) : null;
     return SurfaceCard(
       onTap: onTap,
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -102,7 +102,7 @@ class DraftQuizCard extends StatelessWidget {
             children: [
               Expanded(child: Text(quiz.title, style: AppText.semibold(17))),
               const SizedBox(width: 8),
-              const AppIcon(AppIcons.chevron, color: AppColors.muted),
+              AppIcon(AppIcons.chevron, color: AppColors.muted),
             ],
           ),
         ],

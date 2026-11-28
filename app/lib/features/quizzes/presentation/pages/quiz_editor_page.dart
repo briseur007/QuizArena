@@ -74,7 +74,7 @@ class QuizEditorView extends StatelessWidget {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.surface,
           title: Text('Passer à ${Fmt.plural(count, 'question')} ?', style: AppText.bold(17)),
           content: Text(
             lost == 1
@@ -107,7 +107,7 @@ class QuizEditorView extends StatelessWidget {
     final leave = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         title: Text('Quitter sans enregistrer ?', style: AppText.bold(17)),
         content: Text(
           'Tes dernières modifications seront perdues.',
@@ -137,7 +137,7 @@ class QuizEditorView extends StatelessWidget {
   ) async {
     final picked = await showModalBottomSheet<T>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: Column(
@@ -192,7 +192,7 @@ class QuizEditorView extends StatelessWidget {
                                 onPressed: () => _leave(context),
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints.tightFor(width: 32, height: 34),
-                                icon: const AppIcon(AppIcons.back, size: 22),
+                                icon: AppIcon(AppIcons.back, size: 22, color: AppColors.ink),
                               ),
                               Expanded(
                                 child: Text(
@@ -233,7 +233,7 @@ class QuizEditorView extends StatelessWidget {
                               Expanded(
                                 child: _SettingBox(
                                   caption: 'Durée',
-                                  leading: const AppIcon(AppIcons.clock, size: 16, color: AppColors.primary),
+                                  leading: AppIcon(AppIcons.clock, size: 16, color: AppColors.primary),
                                   label: '${state.draft.durationMinutes} min',
                                   onTap: () => _pickDuration(context, bloc),
                                 ),
@@ -243,7 +243,7 @@ class QuizEditorView extends StatelessWidget {
                                 child: _SettingBox(
                                   caption: 'Questions',
                                   label: '${state.draft.questions.length}',
-                                  trailing: const AppIcon(AppIcons.chevron, size: 16, color: AppColors.muted),
+                                  trailing: AppIcon(AppIcons.chevron, size: 16, color: AppColors.muted),
                                   onTap: () => _pickQuestionCount(context, bloc),
                                 ),
                               ),
@@ -252,7 +252,7 @@ class QuizEditorView extends StatelessWidget {
                                 child: _SettingBox(
                                   caption: 'Tentatives',
                                   label: '${state.draft.maxAttempts}',
-                                  trailing: const AppIcon(AppIcons.chevron, size: 16, color: AppColors.muted),
+                                  trailing: AppIcon(AppIcons.chevron, size: 16, color: AppColors.muted),
                                   onTap: () => _pick<int>(
                                     context,
                                     'Tentatives autorisées',
@@ -301,7 +301,7 @@ class QuizEditorView extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(vertical: 4),
                               child: Row(
                                 children: [
-                                  const AppIcon(AppIcons.plus, color: AppColors.primary),
+                                  AppIcon(AppIcons.plus, color: AppColors.primary),
                                   const SizedBox(width: 7),
                                   Text('Ajouter une question', style: AppText.semibold(12, color: AppColors.primary)),
                                 ],
@@ -424,7 +424,7 @@ class _ScheduleRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(
                 children: [
-                  const AppIcon(AppIcons.clock, size: 16, color: AppColors.primary),
+                  AppIcon(AppIcons.clock, size: 16, color: AppColors.primary),
                   const SizedBox(width: 8),
                   SizedBox(
                     width: 72,
@@ -447,10 +447,10 @@ class _ScheduleRow extends StatelessWidget {
             onPressed: onClear,
             constraints: const BoxConstraints.tightFor(width: 36, height: 36),
             padding: EdgeInsets.zero,
-            icon: const AppIcon(AppIcons.close, size: 16, color: AppColors.muted),
+            icon: AppIcon(AppIcons.close, size: 16, color: AppColors.muted),
           )
         else
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 10),
             child: AppIcon(AppIcons.chevron, size: 16, color: AppColors.muted),
           ),
@@ -508,7 +508,7 @@ class _QuestionEditor extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: EdgeInsets.all(12),
             decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(10)),
             child: _BareField(
               initialValue: question.text,
@@ -519,7 +519,7 @@ class _QuestionEditor extends StatelessWidget {
               onChanged: (v) => bloc.add(EditorQuestionTextChanged(v)),
             ),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           Text(
             question.correctIndex == null && showErrors
                 ? 'Touche le rond (ou la lettre) de la bonne réponse.'
@@ -530,7 +530,7 @@ class _QuestionEditor extends StatelessWidget {
             ),
           ),
           for (var i = 0; i < QuestionDraft.optionCount; i++) ...[
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
             _OptionRow(
               index: i,
               value: question.options[i],
@@ -538,7 +538,7 @@ class _QuestionEditor extends StatelessWidget {
               error: showErrors && question.options[i].trim().isEmpty,
             ),
           ],
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           _BareField(
             initialValue: question.explanation,
             hint: 'Explication affichée après la remise (facultatif)',
@@ -568,7 +568,7 @@ class _OptionRow extends StatelessWidget {
     void markCorrect() => bloc.add(EditorCorrectOptionSelected(index));
 
     return Container(
-      padding: const EdgeInsets.only(left: 4, right: 2),
+      padding: EdgeInsets.only(left: 4, right: 2),
       decoration: BoxDecoration(
         color: correct ? AppColors.successSoft : AppColors.background,
         borderRadius: BorderRadius.circular(9),
@@ -581,11 +581,11 @@ class _OptionRow extends StatelessWidget {
             onTap: markCorrect,
             borderRadius: BorderRadius.circular(6),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 9),
               child: Text(letter, style: AppText.bold(11, color: correct ? AppColors.success : AppColors.muted)),
             ),
           ),
-          const SizedBox(width: 4),
+          SizedBox(width: 4),
           Expanded(
             child: _BareField(
               initialValue: value,
@@ -599,11 +599,11 @@ class _OptionRow extends StatelessWidget {
           IconButton(
             onPressed: markCorrect,
             tooltip: correct ? 'Bonne réponse' : 'Choisir $letter comme bonne réponse',
-            constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+            constraints: BoxConstraints.tightFor(width: 40, height: 40),
             padding: EdgeInsets.zero,
             icon: correct
-                ? const AppIcon(AppIcons.check, size: 18, color: AppColors.success)
-                : const AppIcon(AppIcons.radio, size: 18, color: AppColors.muted),
+                ? AppIcon(AppIcons.check, size: 18, color: AppColors.success)
+                : AppIcon(AppIcons.radio, size: 18, color: AppColors.muted),
           ),
         ],
       ),
@@ -664,16 +664,16 @@ class _SettingBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return SurfaceCard(
       radius: 10,
-      padding: const EdgeInsets.all(11),
+      padding: EdgeInsets.all(11),
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(caption, style: AppText.medium(10, color: AppColors.muted)),
-          const SizedBox(height: 3),
+          SizedBox(height: 3),
           Row(
             children: [
-              if (leading != null) ...[leading!, const SizedBox(width: 6)],
+              if (leading != null) ...[leading!, SizedBox(width: 6)],
               Expanded(child: Text(label, style: AppText.semibold(14))),
               ?trailing,
             ],
@@ -685,11 +685,11 @@ class _SettingBox extends StatelessWidget {
 }
 
 class _LinkText extends StatelessWidget {
-  const _LinkText(this.text, this.onTap, {this.color = AppColors.primary});
+  const _LinkText(this.text, this.onTap, {this.color});
 
   final String text;
   final VoidCallback onTap;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -698,7 +698,7 @@ class _LinkText extends StatelessWidget {
       borderRadius: BorderRadius.circular(6),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-        child: Text(text, style: AppText.semibold(11, color: color)),
+        child: Text(text, style: AppText.semibold(11, color: color ?? AppColors.primary)),
       ),
     );
   }

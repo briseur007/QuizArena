@@ -13,6 +13,7 @@ import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../../core/widgets/surface_card.dart';
 import '../../../../core/widgets/tag.dart';
+import '../../../../core/widgets/theme_toggle_button.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/widgets/logout_button.dart';
 import '../../../quizzes/domain/entities/quiz.dart';
@@ -73,7 +74,7 @@ class _TeacherHomeViewState extends State<TeacherHomeView> {
   Future<void> _pickCourse(List<Course> courses) async {
     final picked = await showModalBottomSheet<Course>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: ListView(
@@ -86,7 +87,7 @@ class _TeacherHomeViewState extends State<TeacherHomeView> {
                   '${c.level} · ${Fmt.plural(c.studentCount, 'étudiant')}',
                   style: AppText.regular(11, color: AppColors.muted),
                 ),
-                trailing: c.id == _selectedCourseId ? const AppIcon(AppIcons.check, color: AppColors.primary) : null,
+                trailing: c.id == _selectedCourseId ? AppIcon(AppIcons.check, color: AppColors.primary) : null,
                 onTap: () => Navigator.pop(context, c),
               ),
           ],
@@ -151,6 +152,8 @@ class _TeacherHomeViewState extends State<TeacherHomeView> {
                       ),
                     ),
                     const SizedBox(width: 8),
+                    const ThemeToggleButton(),
+                    const SizedBox(width: 6),
                     const LogoutButton(),
                   ],
                 ),
@@ -212,7 +215,7 @@ class _TeacherHomeViewState extends State<TeacherHomeView> {
                       onTap: () => ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('Le mode live arrive avec la fonctionnalité avancée (M4).')),
                       ),
-                      child: const InfoLine(
+                      child: InfoLine(
                         icon: AppIcons.clock,
                         text: 'Mode live · animer un quiz en temps réel',
                         color: AppColors.primary,
@@ -271,10 +274,7 @@ class _SelectedCourseCard extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(course.name, style: AppText.bold(17))),
-              if (onPick != null) ...[
-                const SizedBox(width: 8),
-                const AppIcon(AppIcons.chevron, color: AppColors.primary),
-              ],
+              if (onPick != null) ...[const SizedBox(width: 8), AppIcon(AppIcons.chevron, color: AppColors.primary)],
             ],
           ),
           const SizedBox(height: 10),
@@ -293,11 +293,11 @@ class _SelectedCourseCard extends StatelessWidget {
                 TextButton.icon(
                   onPressed: () => showInviteSheet(context, course.id),
                   style: TextButton.styleFrom(
-                    backgroundColor: Colors.white,
+                    backgroundColor: AppColors.surface,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     visualDensity: VisualDensity.compact,
                   ),
-                  icon: const AppIcon(AppIcons.copy, size: 15, color: AppColors.primary),
+                  icon: AppIcon(AppIcons.copy, size: 15, color: AppColors.primary),
                   label: Text('Inviter', style: AppText.semibold(12, color: AppColors.primary)),
                 ),
               ],

@@ -12,6 +12,7 @@ import '../../../../core/widgets/page_header.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../../core/widgets/surface_card.dart';
 import '../../../../core/widgets/tag.dart';
+import '../../../../core/widgets/theme_toggle_button.dart';
 import '../../../attempts/domain/entities/attempt_result.dart';
 import '../../../attempts/presentation/bloc/latest_result_cubit.dart';
 import '../../../attempts/presentation/widgets/start_quiz.dart';
@@ -87,12 +88,19 @@ class _StudentHomeViewState extends State<StudentHomeView> {
                     children: [
                       Text('ESPACE ÉTUDIANT', style: AppText.bold(10, color: AppColors.primary)),
                       const SizedBox(height: 2),
-                      Text('Bonjour ${Fmt.firstName(user.name)} !', style: AppText.bold(25)),
+                      Text(
+                        'Bonjour ${Fmt.firstName(user.name)} !',
+                        style: AppText.bold(25),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 6),
+                      Tag('Niveau ${user.level}', padding: 7, radius: 9),
                     ],
                   ),
                 ),
                 const SizedBox(width: 8),
-                Tag('Niveau ${user.level}', padding: 9, radius: 10),
+                const ThemeToggleButton(),
                 const SizedBox(width: 6),
                 const LogoutButton(),
               ],
