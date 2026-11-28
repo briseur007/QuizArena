@@ -19,6 +19,11 @@ class CourseRemoteDataSource {
     return CourseModel.fromJson(res.data!);
   }
 
+  Future<Course> regenerateCode(String courseId) async {
+    final res = await _dio.post<Map<String, dynamic>>('/courses/$courseId/code');
+    return CourseModel.fromJson(res.data!);
+  }
+
   Future<Course> create(String name, String level) async {
     final res = await _dio.post<Map<String, dynamic>>('/courses', data: {'name': name, 'level': level});
     return CourseModel.fromJson(res.data!);

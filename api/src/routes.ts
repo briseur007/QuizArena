@@ -22,6 +22,7 @@ export function apiRoutes(authLimiter: RequestHandler) {
   router.get('/courses', requireAuth, courses.list);
   router.post('/courses', ...teacher, courses.create);
   router.post('/courses/join', ...student, courses.join);
+  router.post('/courses/:id/code', ...teacher, courses.regenerateCode);
   router.get('/courses/:id/quizzes', requireAuth, quizzes.listForCourse);
   router.post('/courses/:id/quizzes', ...teacher, quizzes.createForCourse);
   router.get('/courses/:id/leaderboard', requireAuth, attempts.courseLeaderboard);

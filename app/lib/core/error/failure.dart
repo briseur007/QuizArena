@@ -34,12 +34,15 @@ final class NotFoundFailure extends Failure {
 
 /// 409 : conflit métier (déjà inscrit, tentative déjà utilisée…).
 final class ConflictFailure extends Failure {
-  const ConflictFailure(super.message, {this.code});
+  const ConflictFailure(super.message, {this.code, this.details = const {}});
 
   final String? code;
 
+  /// Précisions renvoyées par le serveur (ex. `courseId` pour ALREADY_ENROLLED).
+  final Map<String, dynamic> details;
+
   @override
-  List<Object?> get props => [message, code];
+  List<Object?> get props => [message, code, details];
 }
 
 /// 422 : erreurs de validation, par champ (F10).

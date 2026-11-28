@@ -1,3 +1,4 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +6,7 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../quizzes/domain/entities/quiz.dart';
 
 /// Confirme puis lance un quiz ; à la remise, ouvre l'écran Résultats.
@@ -38,6 +40,8 @@ Future<void> startQuiz(BuildContext context, Quiz quiz, {VoidCallback? onFinishe
 
   final resultId = await context.push<String>(Routes.play(quiz.id));
   onFinished?.call();
+  // Nouvelle note : niveau et points à jour (badge de l'accueil, profil).
+  if (context.mounted) context.read<AuthBloc>().add(const AuthProfileRefreshRequested());
   if (resultId != null && context.mounted) {
     await context.push(Routes.result(resultId));
   }

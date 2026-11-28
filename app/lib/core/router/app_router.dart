@@ -13,21 +13,23 @@ import '../../features/auth/presentation/pages/edit_profile_page.dart';
 import '../../features/auth/presentation/pages/profile_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/courses/presentation/pages/home_page.dart';
+import '../../features/courses/presentation/pages/join_course_page.dart';
 import '../../features/courses/presentation/pages/student_course_page.dart';
 import '../../features/quizzes/presentation/pages/quiz_editor_page.dart';
 import '../../features/quizzes/presentation/pages/quiz_report_page.dart';
 import '../../features/quizzes/presentation/pages/teacher_results_page.dart';
 import '../widgets/state_views.dart';
 import 'main_shell.dart';
+import 'pending_invite.dart';
 import 'routes.dart';
 
 /// F5 : navigation déclarative ; la garde [_redirect] dépend de l'état
 /// d'authentification et est réévaluée à chaque changement de [AuthBloc].
-GoRouter createRouter(AuthBloc authBloc) {
+GoRouter createRouter(AuthBloc authBloc, PendingInvite invite) {
   return GoRouter(
     initialLocation: Routes.splash,
     refreshListenable: _StreamListenable(authBloc.stream),
-    redirect: (context, state) => _redirect(authBloc.state, state.matchedLocation),
+    redirect: (context, state) => appRedirect(authBloc.state, state.matchedLocation, invite),
     routes: [
       GoRoute(
         path: Routes.splash,
@@ -37,6 +39,12 @@ GoRouter createRouter(AuthBloc authBloc) {
       GoRoute(
         path: Routes.register,
         builder: (_, state) => RegisterPage(initialRole: state.extra as UserRole? ?? UserRole.student),
+      ),
+
+      // Lien d'invitation : rejoint le cours puis ouvre ses quiz.
+      GoRoute(
+        path: '/join/:code',
+        builder: (_, state) => JoinCoursePage(code: state.pathParameters['code']!.toUpperCase()),
       ),
 
       // Plein écran, sans barre de navigation (écrans 03 et 07).
@@ -121,16 +129,25 @@ GoRouter createRouter(AuthBloc authBloc) {
   );
 }
 
-String? _redirect(AuthState auth, String location) {
+/// Garde de navigation. Un lien d'invitation ouvert sans être connecté est
+/// retenu dans [invite] : après la connexion (ou l'inscription), on y revient.
+String? appRedirect(AuthState auth, String location, PendingInvite invite) {
   final onAuthPage = location == Routes.login || location == Routes.register;
+  final joinCode = Routes.joinCodeOf(location);
 
   switch (auth.status) {
     case AuthStatus.unknown:
+      if (joinCode != null) invite.value = joinCode;
       return location == Routes.splash ? null : Routes.splash;
     case AuthStatus.unauthenticated:
+      if (joinCode != null) invite.value = joinCode;
       return onAuthPage ? null : Routes.login;
     case AuthStatus.authenticated:
-      if (onAuthPage || location == Routes.splash) return Routes.home;
+      if (onAuthPage || location == Routes.splash) {
+        final pending = invite.take();
+        return pending == null ? Routes.home : Routes.join(pending);
+      }
+      if (joinCode != null) invite.clear(); // lien ouvert en étant déjà connecté
       // Contrôle de confort : le serveur vérifie de toute façon les rôles (A7).
       final isTeacher = auth.user!.isTeacher;
       if (Routes.isTeacherOnly(location) && !isTeacher) return Routes.home;

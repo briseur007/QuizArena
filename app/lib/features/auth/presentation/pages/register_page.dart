@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/di/injector.dart';
+import '../../../../core/router/pending_invite.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text.dart';
 import '../../../../core/widgets/labeled_field.dart';
@@ -26,13 +27,16 @@ class RegisterPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => RegisterCubit(getIt(), initialRole: initialRole),
-      child: const RegisterView(),
+      child: RegisterView(invite: getIt<PendingInvite>()),
     );
   }
 }
 
 class RegisterView extends StatefulWidget {
-  const RegisterView({super.key});
+  const RegisterView({super.key, this.invite});
+
+  /// Lien d'invitation en attente (bandeau au-dessus du formulaire).
+  final PendingInvite? invite;
 
   @override
   State<RegisterView> createState() => _RegisterViewState();
@@ -89,6 +93,7 @@ class _RegisterViewState extends State<RegisterView> {
                     onChanged: context.read<RegisterCubit>().roleChanged,
                   ),
                   const SizedBox(height: 19),
+                  if (widget.invite case final invite?) InviteBanner(invite: invite),
                   if (state.message != null) ...[FormErrorBanner(state.message!), const SizedBox(height: 14)],
                   AutofillGroup(
                     child: Column(

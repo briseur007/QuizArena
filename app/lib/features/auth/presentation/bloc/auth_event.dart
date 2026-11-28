@@ -30,6 +30,11 @@ final class AuthUserUpdated extends AuthEvent {
   List<Object?> get props => [user];
 }
 
+/// Recharge le profil (niveau et points) depuis le serveur, ex. après un quiz.
+final class AuthProfileRefreshRequested extends AuthEvent {
+  const AuthProfileRefreshRequested();
+}
+
 final class AuthLogoutRequested extends AuthEvent {
   const AuthLogoutRequested();
 }

@@ -21,6 +21,8 @@ class Quiz extends Equatable {
     required this.questionCount,
     required this.status,
     this.courseLevel = '',
+    this.opensAt,
+    this.closesAt,
     this.attemptsUsed = 0,
     this.submissionCount = 0,
     this.studentCount = 0,
@@ -36,6 +38,12 @@ class Quiz extends Equatable {
   final int questionCount;
   final QuizStatus status;
 
+  /// Horaires d'ouverture (facultatifs), appliqués par le serveur.
+  /// [opensAt] null : jouable dès la publication. [closesAt] null : jusqu'à
+  /// ce que l'enseignant ferme le quiz.
+  final DateTime? opensAt;
+  final DateTime? closesAt;
+
   /// Étudiant : tentatives déjà utilisées.
   final int attemptsUsed;
 
@@ -43,7 +51,12 @@ class Quiz extends Equatable {
   final int submissionCount;
   final int studentCount;
 
-  bool get canAttempt => status == QuizStatus.open && attemptsUsed < maxAttempts;
+  /// Publié, mais l'heure d'ouverture n'est pas encore arrivée.
+  bool isUpcoming([DateTime? now]) =>
+      status == QuizStatus.open && opensAt != null && (now ?? DateTime.now()).isBefore(opensAt!);
+
+  /// Le bouton « Commencer » est affiché ; le serveur revérifie tout au démarrage.
+  bool get canAttempt => status == QuizStatus.open && !isUpcoming() && attemptsUsed < maxAttempts;
 
   @override
   List<Object?> get props => [
@@ -56,6 +69,8 @@ class Quiz extends Equatable {
     maxAttempts,
     questionCount,
     status,
+    opensAt,
+    closesAt,
     attemptsUsed,
     submissionCount,
     studentCount,

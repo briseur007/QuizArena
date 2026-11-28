@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:quiz_arena/core/error/failure.dart';
 import 'package:quiz_arena/core/error/result.dart';
+import 'package:quiz_arena/features/courses/domain/entities/course.dart';
 import 'package:quiz_arena/features/courses/domain/repositories/course_repository.dart';
 import 'package:quiz_arena/features/courses/presentation/bloc/courses_bloc.dart';
 
@@ -98,6 +99,60 @@ void main() {
       expect: () => [
         const CoursesState(action: ActionStatus.inProgress),
         const CoursesState(action: ActionStatus.failure, message: 'Code inconnu'),
+      ],
+    );
+  });
+
+  group('Nouveau code d’invitation', () {
+    const withCode = Course(
+      id: 'c1',
+      name: 'Développement mobile',
+      level: 'L3',
+      teacherName: 'Dr Nikiema',
+      studentCount: 32,
+      quizCount: 3,
+      code: 'MOBL3A',
+    );
+    const renewed = Course(
+      id: 'c1',
+      name: 'Développement mobile',
+      level: 'L3',
+      teacherName: 'Dr Nikiema',
+      studentCount: 32,
+      quizCount: 3,
+      code: 'K7P2QX',
+    );
+
+    blocTest<CoursesBloc, CoursesState>(
+      'le cours est mis à jour avec le nouveau code',
+      setUp: () => when(() => repo.regenerateCode('c1')).thenAnswer((_) async => const Ok(renewed)),
+      build: () => CoursesBloc(repo),
+      seed: () => const CoursesState(status: CoursesStatus.success, courses: [withCode, Fx.databases]),
+      act: (b) => b.add(const CourseCodeRegenerateRequested('c1')),
+      expect: () => [
+        const CoursesState(
+          status: CoursesStatus.success,
+          courses: [withCode, Fx.databases],
+          action: ActionStatus.inProgress,
+        ),
+        isA<CoursesState>()
+            .having((s) => s.courses, 'courses', [renewed, Fx.databases])
+            .having((s) => s.action, 'action', ActionStatus.success)
+            .having((s) => s.message, 'message', contains('K7P2QX')),
+      ],
+    );
+
+    blocTest<CoursesBloc, CoursesState>(
+      'échec : message, code inchangé',
+      setUp: () => when(() => repo.regenerateCode('c1')).thenAnswer((_) async => const Err(NetworkFailure())),
+      build: () => CoursesBloc(repo),
+      seed: () => const CoursesState(status: CoursesStatus.success, courses: [withCode]),
+      act: (b) => b.add(const CourseCodeRegenerateRequested('c1')),
+      skip: 1,
+      expect: () => [
+        isA<CoursesState>()
+            .having((s) => s.courses, 'courses', [withCode])
+            .having((s) => s.action, 'action', ActionStatus.failure),
       ],
     );
   });

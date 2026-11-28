@@ -1,7 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/di/injector.dart';
 import '../../../../core/router/routes.dart';
@@ -15,12 +14,14 @@ import '../../../../core/widgets/state_views.dart';
 import '../../../../core/widgets/surface_card.dart';
 import '../../../../core/widgets/tag.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/widgets/logout_button.dart';
 import '../../../quizzes/domain/entities/quiz.dart';
 import '../../../quizzes/presentation/bloc/quiz_list_cubit.dart';
 import '../../../quizzes/presentation/widgets/teacher_quiz_cards.dart';
 import '../../domain/entities/course.dart';
 import '../bloc/courses_bloc.dart';
 import '../widgets/course_widgets.dart';
+import '../widgets/invite_sheet.dart';
 import '../widgets/create_course_sheet.dart';
 
 /// Écran 06 · Espace enseignant.
@@ -137,12 +138,20 @@ class _TeacherHomeViewState extends State<TeacherHomeView> {
                 if (course != null) await context.read<QuizListCubit>().loadCourse(course.id);
               },
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Row(
                   children: [
-                    Text('ESPACE ENSEIGNANT', style: AppText.bold(10, color: AppColors.primary)),
-                    const SizedBox(height: 2),
-                    Text('Bonjour ${user.name}', style: AppText.bold(22)),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('ESPACE ENSEIGNANT', style: AppText.bold(10, color: AppColors.primary)),
+                          const SizedBox(height: 2),
+                          Text('Bonjour ${user.name}', style: AppText.bold(22)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const LogoutButton(),
                   ],
                 ),
                 Row(
@@ -279,17 +288,17 @@ class _SelectedCourseCard extends StatelessWidget {
               ),
               if (course.code != null) ...[
                 Tag.onPrimary(course.code!),
-                const SizedBox(width: 4),
-                IconButton(
-                  tooltip: 'Copier le code',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: course.code!));
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Code ${course.code} copié.')));
-                    }
-                  },
-                  icon: const AppIcon(AppIcons.copy, size: 17, color: AppColors.primary),
+                const SizedBox(width: 6),
+                // Code, lien à partager et nouveau code.
+                TextButton.icon(
+                  onPressed: () => showInviteSheet(context, course.id),
+                  style: TextButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: const AppIcon(AppIcons.copy, size: 15, color: AppColors.primary),
+                  label: Text('Inviter', style: AppText.semibold(12, color: AppColors.primary)),
                 ),
               ],
             ],

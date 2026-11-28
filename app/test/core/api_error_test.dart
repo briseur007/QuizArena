@@ -50,6 +50,19 @@ void main() {
       expect(failure, const ConflictFailure('Tentatives épuisées.', code: 'NO_ATTEMPT_LEFT'));
     });
 
+    test('409 avec détails : transmis (ex. courseId de ALREADY_ENROLLED)', () {
+      final failure = mapDioError(
+        _response(409, {
+          'error': {
+            'code': 'ALREADY_ENROLLED',
+            'message': 'Déjà inscrit.',
+            'details': {'courseId': 'c1'},
+          },
+        }),
+      );
+      expect(failure, const ConflictFailure('Déjà inscrit.', code: 'ALREADY_ENROLLED', details: {'courseId': 'c1'}));
+    });
+
     test('403 / 404 / 500', () {
       expect(mapDioError(_response(403)), isA<ForbiddenFailure>());
       expect(mapDioError(_response(404)), isA<NotFoundFailure>());

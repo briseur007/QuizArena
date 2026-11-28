@@ -84,6 +84,7 @@ class _StudentQuizTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final done = quiz.attemptsUsed > 0;
+    final upcoming = quiz.isUpcoming();
     return SurfaceCard(
       onTap: quiz.canAttempt ? onStart : (done ? onLeaderboard : null),
       padding: const EdgeInsets.all(16),
@@ -92,7 +93,9 @@ class _StudentQuizTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              if (quiz.canAttempt)
+              if (upcoming)
+                const Tag.warning('À VENIR')
+              else if (quiz.canAttempt)
                 const Tag('À FAIRE')
               else if (done)
                 const Tag.success('TERMINÉ')
@@ -112,8 +115,14 @@ class _StudentQuizTile extends StatelessWidget {
           Text(quiz.title, style: AppText.bold(17)),
           const SizedBox(height: 6),
           Text(
-            quiz.canAttempt
-                ? 'Tentatives : ${quiz.attemptsUsed}/${quiz.maxAttempts} · Touche pour commencer'
+            upcoming
+                ? Fmt.schedule(quiz.opensAt, quiz.closesAt)!
+                : quiz.canAttempt
+                ? [
+                    'Tentatives : ${quiz.attemptsUsed}/${quiz.maxAttempts}',
+                    if (quiz.closesAt != null) 'ferme ${Fmt.dateTime(quiz.closesAt!)}',
+                    'Touche pour commencer',
+                  ].join(' · ')
                 : done
                 ? 'Touche pour voir le classement'
                 : 'Quiz fermé',

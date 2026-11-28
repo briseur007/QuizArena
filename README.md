@@ -88,8 +88,8 @@ lib/
                rafraîchissement des jetons), stockage, DI (get_it), routeur (go_router)
   features/
     auth/      connexion, inscription, session (AuthBloc), profil et modification des informations
-    courses/   écrans 02 et 06, rejoindre/créer un cours, cache hors ligne
-    quizzes/   éditeur (07, choix de la bonne réponse), rapport (08), listes de quiz
+    courses/   écrans 02 et 06, rejoindre/créer un cours, lien d'invitation, cache hors ligne
+    quizzes/   éditeur (07, bonne réponse, horaires d'ouverture), rapport (08), listes de quiz
     attempts/  passage du quiz (03), résultats (04), classement (05)
 ```
 
@@ -116,12 +116,14 @@ Codes d'erreur : **401** non connecté, **403** mauvais rôle (ex. un étudiant 
 | POST | /auth/login | public | 200 `{user, accessToken, refreshToken}` | 401, 422, 429 |
 | POST | /auth/refresh | public (refresh token) | 200 nouvelle paire (rotation) | 401 |
 | POST | /auth/logout | détenteur du refresh token | 204 (révoque la session, idempotent) | 422 |
-| GET | /auth/me | connecté | 200 `user` (`id, name, email, role, level`) | 401 |
+| GET | /auth/me | connecté | 200 `user` (`id, name, email, role`, et la progression `level, points, levelPoints, nextLevelPoints`) | 401 |
 | PATCH | /auth/me | connecté | 200 `user` (nom et/ou e-mail ; le rôle est ignoré) | 401, 409 `EMAIL_TAKEN`, 422 |
 | PATCH | /auth/me/password | connecté | 204 (révoque les autres sessions) | 401, 422 mot de passe actuel incorrect, 429 |
 | GET | /courses?q= | étudiant : rejoints · enseignant : créés | 200 page de `Course` (recherche par nom) | 401, 422 |
 | POST | /courses | enseignant | 201 `Course` (code généré) | 403, 422 |
-| POST | /courses/join | étudiant | 200 `Course` | 404 `COURSE_CODE_UNKNOWN`, 409 `ALREADY_ENROLLED` |
+| POST | /courses/join | étudiant | 200 `Course` | 404 `COURSE_CODE_UNKNOWN`, 409 `ALREADY_ENROLLED` (`details.courseId`) |
+| POST | /courses/:id/code | enseignant propriétaire | 200 `Course` avec un nouveau code (l'ancien ne marche plus, les inscrits restent) | 403, 404 |
+| GET | /join/:code | public | 200 page HTML qui affiche le code (lien d'invitation ouvert hors de l'app) | 404 code invalide |
 | GET | /courses/:id/quizzes | membre / propriétaire du cours | 200 page de `Quiz` (étudiant : publiés seulement) | 404 |
 | POST | /courses/:id/quizzes | enseignant propriétaire | 201 quiz complet (brouillon) | 403, 404, 422 |
 | GET | /courses/:id/leaderboard | membre / propriétaire du cours | 200 `{title, participants, entries[]}` cumul du cours | 404 |
@@ -129,17 +131,37 @@ Codes d'erreur : **401** non connecté, **403** mauvais rôle (ex. un étudiant 
 | GET | /quizzes?status=open\|closed\|draft | enseignant | 200 ses quiz filtrés | 422 |
 | GET | /quizzes/:id | enseignant propriétaire | 200 quiz avec `correctIndex` | 403, 404 |
 | PATCH | /quizzes/:id | enseignant propriétaire | 200 quiz complet | 403, 404, 409 `QUIZ_PUBLISHED`, 422 |
-| POST | /quizzes/:id/publish | enseignant propriétaire | 200 `Quiz` | 404, 409, 422 `QUIZ_INCOMPLETE` |
+| POST | /quizzes/:id/publish | enseignant propriétaire | 200 `Quiz` | 404, 409, 422 `QUIZ_INCOMPLETE` / `INVALID_SCHEDULE` |
 | POST | /quizzes/:id/close | enseignant propriétaire | 200 `Quiz` (résultats définitifs) | 404, 409 |
 | GET | /quizzes/:id/report | enseignant propriétaire | 200 `{questions[], submissions[], average…}` | 403, 404 |
 | GET | /quizzes/:id/leaderboard | membre / propriétaire du cours | 200 `{title, participants, entries[]}` (score puis durée, `isMe`) | 404 |
-| POST | /quizzes/:id/attempts | étudiant inscrit | 201 tentative **sans les bonnes réponses**, `expiresAt`, `serverTime` · 200 si reprise | 403, 404, 409 `NO_ATTEMPT_LEFT` / `QUIZ_CLOSED` |
+| POST | /quizzes/:id/attempts | étudiant inscrit | 201 tentative **sans les bonnes réponses**, `expiresAt`, `serverTime` · 200 si reprise | 403, 404, 409 `NO_ATTEMPT_LEFT` / `QUIZ_CLOSED` / `QUIZ_NOT_OPEN_YET` |
 | PUT | /attempts/:id/answers | étudiant propriétaire | 204 | 404, 409 `ATTEMPT_EXPIRED` / `ATTEMPT_SUBMITTED`, 422 |
 | POST | /attempts/:id/submit | étudiant propriétaire | 200 résultat corrigé | 404, 409 `ATTEMPT_SUBMITTED` |
 | GET | /attempts/:id | étudiant propriétaire ou enseignant du cours | 200 résultat + corrections | 404, 409 `ATTEMPT_IN_PROGRESS` |
 | GET | /attempts/me/latest | étudiant | 200 dernier résultat | 404 `NO_RESULT` |
 
 **Règles serveur T17** : la bonne réponse n'est jamais renvoyée avant la remise ; le minuteur est appliqué par le serveur (`expiresAt` fixé au démarrage, réponses refusées après, remise tardive corrigée avec les seules réponses enregistrées à temps) ; une tentative par étudiant sauf si `maxAttempts > 1`.
+
+**Horaires d'ouverture** (facultatifs, champs `opensAt` et `closesAt` du quiz, en ISO 8601) : avant `opensAt`, le quiz est visible mais ne peut pas démarrer (409 `QUIZ_NOT_OPEN_YET`, aucune question envoyée) ; à `closesAt`, il se ferme tout seul ; la fin d'une tentative ne dépasse jamais `closesAt`, donc tout le monde a fini à l'heure de fermeture. Sans horaires, le quiz est jouable de la publication à la fermeture manuelle.
+
+## Niveaux et points
+
+- **1 point par bonne réponse.** Pour chaque quiz, seule la **meilleure tentative** compte : refaire un quiz ne permet pas d'empiler des points.
+- **Chaque niveau demande 10 points de plus que le précédent** :
+
+  | Niveau | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | Points cumulés | 0 | 20 | 50 | 90 | 140 | 200 | 270 | 350 | 440 | 540 |
+
+- Le calcul est fait par le serveur à partir des notes enregistrées (`api/src/modules/auth/level.ts`) ; l'app affiche le niveau sur l'accueil et une barre de progression dans le profil, mise à jour après chaque quiz. Les enseignants n'ont pas de niveau.
+
+## Inviter des étudiants
+
+- Sur la carte du cours, l'enseignant touche **Inviter**. Il obtient le **code** (à écrire au tableau) et un **lien** à partager : WhatsApp ou SMS depuis le téléphone, copie depuis le web.
+- L'étudiant clique sur le lien. S'il n'est pas connecté, il passe par la connexion ou l'inscription (un bandeau rappelle l'invitation), puis il est inscrit au cours automatiquement et arrive sur ses quiz. S'il est déjà inscrit, le cours s'ouvre simplement.
+- Si le code a circulé hors de la classe, **Générer un nouveau code** invalide l'ancien code et l'ancien lien ; les étudiants inscrits restent inscrits.
+- Sur le web, le lien ouvre l'app (`…/#/join/MOBL3A`). Sur l'APK, il pointe vers l'API (`…/join/MOBL3A`), qui affiche le code à saisir ; l'ouverture directe de l'app (Android App Links) viendra après le déploiement.
 
 ## Comptes de test
 
@@ -154,8 +176,8 @@ Créés par `npm run seed`. Mot de passe de tous les comptes : **`QuizArena2026!
 
 ## Tests
 
-- **API** : `npm test` dans `api/`, 64 tests d'intégration (auth et profil, cours, quiz, tentatives et minuteur, erreurs), sur une base MongoDB en mémoire.
-- **App** : `flutter test` dans `app/`, 63 tests (blocs avec bloc_test et mocktail, formulaires, éditeur de quiz, erreurs réseau).
+- **API** : `npm test` dans `api/`, 86 tests (auth et profil, niveaux et points, cours et invitations, quiz, horaires d'ouverture, tentatives et minuteur, erreurs), sur une base MongoDB en mémoire.
+- **App** : `flutter test` dans `app/`, 108 tests (blocs avec bloc_test et mocktail, niveaux, formulaires, éditeur de quiz et horaires, lien d'invitation et redirections, formats de date, erreurs réseau).
 - La CI GitHub Actions lance les deux suites, `flutter analyze` et la vérification du format à chaque push et à chaque pull request.
 
 ## Déploiement (A14)

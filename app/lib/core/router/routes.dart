@@ -4,6 +4,15 @@ abstract final class Routes {
   static const login = '/login';
   static const register = '/register';
 
+  /// Lien d'invitation à un cours (partagé par l'enseignant).
+  static String join(String code) => '/join/$code';
+
+  /// Code contenu dans un chemin `/join/<code>`, sinon null.
+  static String? joinCodeOf(String location) {
+    final match = RegExp(r'^/join/([A-Za-z0-9]{4,10})$').firstMatch(location);
+    return match?.group(1)!.toUpperCase();
+  }
+
   // Onglets (barre de navigation du bas).
   static const home = '/home';
   static const ranking = '/ranking';

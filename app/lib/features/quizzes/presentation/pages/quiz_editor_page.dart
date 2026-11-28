@@ -13,6 +13,7 @@ import '../../../../core/widgets/surface_card.dart';
 import '../../../../core/widgets/tag.dart';
 import '../../domain/entities/quiz_draft.dart';
 import '../bloc/quiz_editor_bloc.dart';
+import '../widgets/number_picker_sheet.dart';
 import '../widgets/quiz_preview_sheet.dart';
 
 /// Écran 07 · Créer un quiz (ou modifier un brouillon).
@@ -36,8 +37,67 @@ class QuizEditorPage extends StatelessWidget {
 class QuizEditorView extends StatelessWidget {
   const QuizEditorView({super.key});
 
-  static const _durations = [5, 10, 15, 20, 30, 45, 60];
+  static const _durationPresets = [5, 10, 15, 20, 30, 45, 60];
+  static const _questionPresets = [5, 10, 15, 20, 30];
   static const _attempts = [1, 2, 3, 5];
+
+  /// Durée choisie librement par l'enseignant (1 à 180 min).
+  Future<void> _pickDuration(BuildContext context, QuizEditorBloc bloc) async {
+    final minutes = await showNumberPicker(
+      context,
+      title: 'Durée du quiz',
+      value: bloc.state.draft.durationMinutes,
+      min: QuizEditorBloc.minDuration,
+      max: QuizEditorBloc.maxDuration,
+      unit: (m) => m > 1 ? 'minutes' : 'minute',
+      presets: _durationPresets,
+    );
+    if (minutes != null) bloc.add(EditorDurationChanged(minutes));
+  }
+
+  /// Nombre de questions choisi par l'enseignant (1 à 50). Réduire le nombre
+  /// retire les dernières questions : on demande confirmation si elles sont écrites.
+  Future<void> _pickQuestionCount(BuildContext context, QuizEditorBloc bloc) async {
+    final questions = bloc.state.draft.questions;
+    final count = await showNumberPicker(
+      context,
+      title: 'Nombre de questions',
+      value: questions.length,
+      min: 1,
+      max: QuizEditorBloc.maxQuestions,
+      unit: (n) => n > 1 ? 'questions' : 'question',
+      presets: _questionPresets,
+    );
+    if (count == null || !context.mounted) return;
+    final lost = count < questions.length ? questions.sublist(count).where((q) => !q.isBlank).length : 0;
+    if (lost > 0) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          backgroundColor: Colors.white,
+          title: Text('Passer à ${Fmt.plural(count, 'question')} ?', style: AppText.bold(17)),
+          content: Text(
+            lost == 1
+                ? 'Une question déjà écrite (après la question $count) sera supprimée.'
+                : '$lost questions déjà écrites (après la question $count) seront supprimées.',
+            style: AppText.regular(13, color: AppColors.muted),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text('Annuler', style: AppText.semibold(13, color: AppColors.primary)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text('Supprimer', style: AppText.semibold(13, color: AppColors.danger)),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+    bloc.add(EditorQuestionCountChanged(count));
+  }
 
   Future<void> _leave(BuildContext context) async {
     if (!context.read<QuizEditorBloc>().state.dirty) {
@@ -172,21 +232,26 @@ class QuizEditorView extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: _SettingBox(
-                                  leading: const AppIcon(AppIcons.clock, color: AppColors.primary),
+                                  caption: 'Durée',
+                                  leading: const AppIcon(AppIcons.clock, size: 16, color: AppColors.primary),
                                   label: '${state.draft.durationMinutes} min',
-                                  onTap: () => _pick<int>(
-                                    context,
-                                    'Durée du quiz',
-                                    _durations,
-                                    (m) => '$m min',
-                                    (m) => bloc.add(EditorDurationChanged(m)),
-                                  ),
+                                  onTap: () => _pickDuration(context, bloc),
                                 ),
                               ),
-                              const SizedBox(width: 10),
+                              const SizedBox(width: 8),
                               Expanded(
                                 child: _SettingBox(
-                                  label: Fmt.plural(state.draft.maxAttempts, 'tentative'),
+                                  caption: 'Questions',
+                                  label: '${state.draft.questions.length}',
+                                  trailing: const AppIcon(AppIcons.chevron, size: 16, color: AppColors.muted),
+                                  onTap: () => _pickQuestionCount(context, bloc),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _SettingBox(
+                                  caption: 'Tentatives',
+                                  label: '${state.draft.maxAttempts}',
                                   trailing: const AppIcon(AppIcons.chevron, size: 16, color: AppColors.muted),
                                   onTap: () => _pick<int>(
                                     context,
@@ -199,6 +264,8 @@ class QuizEditorView extends StatelessWidget {
                               ),
                             ],
                           ),
+                          const SizedBox(height: 9),
+                          _ScheduleCard(draft: state.draft),
                           const SizedBox(height: 14),
 
                           // Navigation entre questions
@@ -270,6 +337,150 @@ class QuizEditorView extends StatelessWidget {
       },
     );
   }
+}
+
+/// Horaires d'ouverture (facultatifs). Le serveur refuse de démarrer le quiz
+/// avant l'ouverture et le ferme tout seul à l'heure de fermeture.
+class _ScheduleCard extends StatelessWidget {
+  const _ScheduleCard({required this.draft});
+
+  final QuizDraft draft;
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = context.read<QuizEditorBloc>();
+    final opensAt = draft.opensAt;
+    final closesAt = draft.closesAt;
+    return SurfaceCard(
+      radius: 12,
+      padding: const EdgeInsets.fromLTRB(12, 12, 4, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Horaires d’ouverture (facultatif)', style: AppText.medium(10, color: AppColors.muted)),
+          const SizedBox(height: 4),
+          _ScheduleRow(
+            label: 'Ouverture',
+            value: opensAt == null ? 'Dès la publication' : Fmt.dateTime(opensAt),
+            clearTooltip: 'Ouvrir dès la publication',
+            onTap: () async {
+              final picked = await pickDateTime(context, initial: opensAt, title: 'Ouverture du quiz');
+              if (picked != null) bloc.add(EditorOpensAtChanged(picked));
+            },
+            onClear: opensAt == null ? null : () => bloc.add(const EditorOpensAtChanged(null)),
+          ),
+          _ScheduleRow(
+            label: 'Fermeture',
+            value: closesAt == null ? 'Quand tu le fermes' : Fmt.dateTime(closesAt),
+            clearTooltip: 'Fermer à la main',
+            onTap: () async {
+              // Par défaut : ouverture + durée du quiz.
+              final suggested = opensAt?.add(Duration(minutes: draft.durationMinutes));
+              final picked = await pickDateTime(context, initial: closesAt ?? suggested, title: 'Fermeture du quiz');
+              if (picked != null) bloc.add(EditorClosesAtChanged(picked));
+            },
+            onClear: closesAt == null ? null : () => bloc.add(const EditorClosesAtChanged(null)),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 8, top: 2),
+            child: Text(
+              'En dehors de ces horaires, les étudiants ne peuvent pas commencer le quiz. '
+              'Le minuteur s’arrête au plus tard à la fermeture.',
+              style: AppText.regular(10, color: AppColors.muted),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ScheduleRow extends StatelessWidget {
+  const _ScheduleRow({
+    required this.label,
+    required this.value,
+    required this.clearTooltip,
+    required this.onTap,
+    this.onClear,
+  });
+
+  final String label;
+  final String value;
+  final String clearTooltip;
+  final VoidCallback onTap;
+
+  /// null quand aucun horaire n'est défini.
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(6),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  const AppIcon(AppIcons.clock, size: 16, color: AppColors.primary),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 72,
+                    child: Text(label, style: AppText.medium(12, color: AppColors.muted)),
+                  ),
+                  Expanded(
+                    child: Text(
+                      value,
+                      style: onClear == null ? AppText.medium(13, color: AppColors.muted) : AppText.semibold(13),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (onClear != null)
+          IconButton(
+            tooltip: clearTooltip,
+            onPressed: onClear,
+            constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+            padding: EdgeInsets.zero,
+            icon: const AppIcon(AppIcons.close, size: 16, color: AppColors.muted),
+          )
+        else
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 10),
+            child: AppIcon(AppIcons.chevron, size: 16, color: AppColors.muted),
+          ),
+      ],
+    );
+  }
+}
+
+/// Choix d'une date puis d'une heure (sélecteurs Material, en français).
+Future<DateTime?> pickDateTime(BuildContext context, {DateTime? initial, required String title}) async {
+  final now = DateTime.now();
+  var start = initial ?? now.add(const Duration(hours: 1));
+  if (start.isBefore(now)) start = now;
+  final date = await showDatePicker(
+    context: context,
+    helpText: title,
+    initialDate: start,
+    firstDate: DateUtils.dateOnly(now),
+    lastDate: now.add(const Duration(days: 365)),
+  );
+  if (date == null || !context.mounted) return null;
+  final time = await showTimePicker(
+    context: context,
+    helpText: title,
+    // Toujours en portrait : l'horloge reste entière, même sur un écran large.
+    orientation: Orientation.portrait,
+    initialTime: TimeOfDay(hour: start.hour, minute: start.minute),
+  );
+  if (time == null) return null;
+  return DateTime(date.year, date.month, date.day, time.hour, time.minute);
 }
 
 class _QuestionEditor extends StatelessWidget {
@@ -440,8 +651,10 @@ class _BareField extends StatelessWidget {
 }
 
 class _SettingBox extends StatelessWidget {
-  const _SettingBox({required this.label, required this.onTap, this.leading, this.trailing});
+  const _SettingBox({required this.caption, required this.label, required this.onTap, this.leading, this.trailing});
 
+  /// Petit libellé au-dessus de la valeur (« Durée », « Questions »…).
+  final String caption;
   final String label;
   final VoidCallback onTap;
   final Widget? leading;
@@ -453,11 +666,18 @@ class _SettingBox extends StatelessWidget {
       radius: 10,
       padding: const EdgeInsets.all(11),
       onTap: onTap,
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (leading != null) ...[leading!, const SizedBox(width: 8)],
-          Expanded(child: Text(label, style: AppText.semibold(13))),
-          ?trailing,
+          Text(caption, style: AppText.medium(10, color: AppColors.muted)),
+          const SizedBox(height: 3),
+          Row(
+            children: [
+              if (leading != null) ...[leading!, const SizedBox(width: 6)],
+              Expanded(child: Text(label, style: AppText.semibold(14))),
+              ?trailing,
+            ],
+          ),
         ],
       ),
     );

@@ -25,6 +25,9 @@ class CourseRepositoryImpl implements CourseRepository {
   Future<Result<Course>> joinCourse(String code) => guard(() => _remote.join(code));
 
   @override
+  Future<Result<Course>> regenerateCode(String courseId) => guard(() => _remote.regenerateCode(courseId));
+
+  @override
   Future<Result<Course>> createCourse({required String name, required String level}) =>
       guard(() => _remote.create(name, level));
 }

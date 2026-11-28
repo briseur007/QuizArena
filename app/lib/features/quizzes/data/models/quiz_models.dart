@@ -10,6 +10,12 @@ QuizStatus _status(Object? value) => switch (value) {
 
 int _int(Object? v) => (v as num?)?.toInt() ?? 0;
 
+/// Date ISO du serveur (UTC) → heure locale.
+DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v)?.toLocal() : null;
+
+/// Heure locale → ISO UTC pour le serveur.
+String? _dateToJson(DateTime? d) => d?.toUtc().toIso8601String();
+
 abstract final class QuizModel {
   static Quiz fromJson(Map<String, dynamic> json) => Quiz(
     id: json['id'] as String,
@@ -21,6 +27,8 @@ abstract final class QuizModel {
     maxAttempts: _int(json['maxAttempts']),
     questionCount: _int(json['questionCount']),
     status: _status(json['status']),
+    opensAt: _date(json['opensAt']),
+    closesAt: _date(json['closesAt']),
     attemptsUsed: _int(json['attemptsUsed']),
     submissionCount: _int(json['submissionCount']),
     studentCount: _int(json['studentCount']),
@@ -37,6 +45,8 @@ abstract final class QuizDraftModel {
     durationMinutes: _int(json['durationMinutes']),
     maxAttempts: _int(json['maxAttempts']),
     status: _status(json['status']),
+    opensAt: _date(json['opensAt']),
+    closesAt: _date(json['closesAt']),
     questions: (json['questions'] as List? ?? const [])
         .cast<Map<String, dynamic>>()
         .map(
@@ -55,6 +65,8 @@ abstract final class QuizDraftModel {
     'title': d.title.trim(),
     'durationMinutes': d.durationMinutes,
     'maxAttempts': d.maxAttempts,
+    'opensAt': _dateToJson(d.opensAt),
+    'closesAt': _dateToJson(d.closesAt),
     'questions': [
       for (final q in d.questions)
         {

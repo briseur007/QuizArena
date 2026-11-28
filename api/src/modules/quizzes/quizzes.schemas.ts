@@ -18,13 +18,28 @@ const questionDraft = z.object({
   explanation: z.string().trim().max(500).default(''),
 });
 
+/** Date ISO 8601 avec fuseau (ex. 2026-12-01T10:00:00.000Z), ou null. */
+const scheduleDate = z.iso
+  .datetime({ offset: true, message: 'Date invalide' })
+  .transform((s) => new Date(s))
+  .nullable()
+  .default(null);
+
 /** Corps de création et de modification (remplacement complet du brouillon). */
-export const quizDraftBody = z.object({
-  title: z.string().trim().min(3, 'Titre trop court').max(120),
-  durationMinutes: z.number().int().min(1).max(180),
-  maxAttempts: z.number().int().min(1).max(10),
-  questions: z.array(questionDraft).max(MAX_QUESTIONS).default([]),
-});
+export const quizDraftBody = z
+  .object({
+    title: z.string().trim().min(3, 'Titre trop court').max(120),
+    durationMinutes: z.number().int().min(1).max(180),
+    maxAttempts: z.number().int().min(1).max(10),
+    questions: z.array(questionDraft).max(MAX_QUESTIONS).default([]),
+    // Horaires d'ouverture : null = dès la publication / jusqu'à la fermeture manuelle.
+    opensAt: scheduleDate,
+    closesAt: scheduleDate,
+  })
+  .refine((v) => !v.opensAt || !v.closesAt || v.closesAt > v.opensAt, {
+    message: 'La fermeture doit être après l’ouverture',
+    path: ['closesAt'],
+  });
 
 export type QuizDraftInput = z.infer<typeof quizDraftBody>;
 

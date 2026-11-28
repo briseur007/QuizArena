@@ -27,8 +27,10 @@ import '../../features/quizzes/domain/repositories/quiz_repository.dart';
 import '../../features/quizzes/presentation/bloc/quiz_editor_bloc.dart';
 import '../../features/quizzes/presentation/bloc/quiz_list_cubit.dart';
 import '../../features/quizzes/presentation/bloc/quiz_report_cubit.dart';
+import '../../features/courses/presentation/bloc/join_course_cubit.dart';
 import '../network/api_client.dart';
 import '../network/auth_interceptor.dart';
+import '../router/pending_invite.dart';
 import '../storage/json_cache.dart';
 import '../storage/token_storage.dart';
 
@@ -78,6 +80,8 @@ void configureDependencies() {
   // les autres sont créés pour chaque écran (factory).
   getIt
     ..registerLazySingleton(() => AuthBloc(getIt()))
+    ..registerLazySingleton(PendingInvite.new)
+    ..registerFactory(() => JoinCourseCubit(getIt()))
     ..registerFactory(() => LoginCubit(getIt()))
     ..registerFactory(() => EditProfileCubit(getIt()))
     ..registerFactory(() => CoursesBloc(getIt()))

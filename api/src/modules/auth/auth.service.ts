@@ -4,7 +4,9 @@ import type { z } from 'zod';
 import type { Role } from '../../middlewares/auth.js';
 import { conflict, unauthorized, unprocessable } from '../../middlewares/error.js';
 import { Attempt } from '../attempts/attempt.model.js';
+import { finalizeExpiredAttempts } from '../attempts/grading.js';
 import type { changePasswordBody, loginBody, registerBody, updateMeBody } from './auth.schemas.js';
+import { type Progress, progressFor } from './level.js';
 import { Session } from './session.model.js';
 import {
   formatRefreshToken,
@@ -25,12 +27,11 @@ const hashPassword = (password: string) => argon2.hash(password, { type: argon2.
 let dummyHash: Promise<string> | undefined;
 const getDummyHash = () => (dummyHash ??= hashPassword('mot-de-passe-factice'));
 
-export interface UserDto {
+export interface UserDto extends Progress {
   id: string;
   name: string;
   email: string;
   role: Role;
-  level: number;
 }
 
 interface UserLike {
@@ -40,16 +41,23 @@ interface UserLike {
   role: string;
 }
 
-/** Niveau affiché dans l'app (« Niveau 4 ») : +1 tous les 3 quiz remis. */
-async function levelOf(userId: string, role: string): Promise<number> {
-  if (role !== 'student') return 1;
-  const submitted = await Attempt.countDocuments({ studentId: userId, status: 'submitted' });
-  return 1 + Math.floor(submitted / 3);
+/** Progression de l'étudiant (voir level.ts) ; l'enseignant n'en a pas. */
+async function progressOf(userId: string, role: string): Promise<Progress> {
+  if (role !== 'student') return progressFor(0);
+  const studentId = new Types.ObjectId(userId);
+  // Une tentative abandonnée (temps écoulé) compte une fois corrigée.
+  await finalizeExpiredAttempts({ studentId });
+  const [row] = await Attempt.aggregate<{ points: number }>([
+    { $match: { studentId, status: 'submitted' } },
+    { $group: { _id: '$quizId', best: { $max: '$score' } } }, // meilleure tentative par quiz
+    { $group: { _id: null, points: { $sum: '$best' } } },
+  ]);
+  return progressFor(row?.points ?? 0);
 }
 
 export async function toUserDto(user: UserLike): Promise<UserDto> {
   const id = user._id.toString();
-  return { id, name: user.name, email: user.email, role: user.role as Role, level: await levelOf(id, user.role) };
+  return { id, name: user.name, email: user.email, role: user.role as Role, ...(await progressOf(id, user.role)) };
 }
 
 async function openSession(user: UserLike) {

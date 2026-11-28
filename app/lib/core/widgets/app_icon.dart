@@ -13,6 +13,8 @@ enum AppIcons {
   close,
   copy,
   eye,
+  logout,
+  minus,
   plus,
   radio,
   user;

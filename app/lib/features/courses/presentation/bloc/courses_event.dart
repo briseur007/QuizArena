@@ -33,6 +33,15 @@ final class CourseCreateRequested extends CoursesEvent {
   List<Object?> get props => [name, level];
 }
 
+/// Enseignant : nouveau code d'invitation pour ce cours.
+final class CourseCodeRegenerateRequested extends CoursesEvent {
+  const CourseCodeRegenerateRequested(this.courseId);
+  final String courseId;
+
+  @override
+  List<Object?> get props => [courseId];
+}
+
 /// L'UI a affiché le message de l'action (SnackBar) : on revient à « idle ».
 final class CourseActionAcknowledged extends CoursesEvent {
   const CourseActionAcknowledged();

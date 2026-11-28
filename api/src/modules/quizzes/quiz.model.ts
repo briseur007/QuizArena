@@ -11,6 +11,10 @@ const quizSchema = new Schema(
     status: { type: String, enum: ['draft', 'open', 'closed'], default: 'draft' },
     // Dénormalisé pour les listes (évite de compter les questions à chaque affichage).
     questionCount: { type: Number, default: 0 },
+    // Horaires d'ouverture facultatifs, appliqués par le serveur : on ne peut pas
+    // démarrer avant `opensAt` ; à `closesAt`, le quiz se ferme tout seul.
+    opensAt: Date,
+    closesAt: Date,
     publishedAt: Date,
     closedAt: Date,
   },
@@ -20,5 +24,6 @@ const quizSchema = new Schema(
 // A10 : index alignés sur les requêtes réelles.
 quizSchema.index({ courseId: 1, status: 1, createdAt: -1 }); // quiz d'un cours, filtrés par statut
 quizSchema.index({ teacherId: 1, status: 1, createdAt: -1 }); // « mes quiz » de l'enseignant
+quizSchema.index({ status: 1, closesAt: 1 }); // fermeture automatique à l'heure prévue
 
 export const Quiz = model('Quiz', quizSchema);
