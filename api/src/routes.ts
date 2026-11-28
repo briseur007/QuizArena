@@ -31,6 +31,7 @@ export function apiRoutes(authLimiter: RequestHandler) {
   router.get('/quizzes', requireAuth, quizzes.listMine);
   router.get('/quizzes/:id', ...teacher, quizzes.getOne);
   router.patch('/quizzes/:id', ...teacher, quizzes.update);
+  router.delete('/quizzes/:id', ...teacher, quizzes.remove);
   router.post('/quizzes/:id/publish', ...teacher, quizzes.publish);
   router.post('/quizzes/:id/close', ...teacher, quizzes.close);
   router.get('/quizzes/:id/report', ...teacher, quizzes.report);

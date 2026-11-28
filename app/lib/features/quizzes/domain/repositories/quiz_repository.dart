@@ -19,5 +19,8 @@ abstract interface class QuizRepository {
 
   Future<Result<Quiz>> publish(String quizId);
 
+  /// Enseignant : suppression définitive (questions et remises comprises).
+  Future<Result<void>> deleteQuiz(String quizId);
+
   Future<Result<QuizReport>> report(String quizId);
 }

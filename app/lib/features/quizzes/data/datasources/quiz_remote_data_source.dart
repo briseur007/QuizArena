@@ -51,6 +51,10 @@ class QuizRemoteDataSource {
     return QuizModel.fromJson(res.data!);
   }
 
+  Future<void> delete(String quizId) async {
+    await _dio.delete<void>('/quizzes/$quizId');
+  }
+
   Future<QuizReport> report(String quizId) async {
     final res = await _dio.get<Map<String, dynamic>>('/quizzes/$quizId/report');
     return QuizReportModel.fromJson(res.data!);

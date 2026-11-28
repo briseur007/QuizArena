@@ -29,5 +29,8 @@ class QuizRepositoryImpl implements QuizRepository {
   Future<Result<Quiz>> publish(String quizId) => guard(() => _remote.publish(quizId));
 
   @override
+  Future<Result<void>> deleteQuiz(String quizId) => guard(() => _remote.delete(quizId));
+
+  @override
   Future<Result<QuizReport>> report(String quizId) => guard(() => _remote.report(quizId));
 }
