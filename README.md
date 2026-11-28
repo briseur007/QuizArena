@@ -131,6 +131,7 @@ Codes d'erreur : **401** non connecté, **403** mauvais rôle (ex. un étudiant 
 | GET | /quizzes?status=open\|closed\|draft | enseignant | 200 ses quiz filtrés | 422 |
 | GET | /quizzes/:id | enseignant propriétaire | 200 quiz avec `correctIndex` | 403, 404 |
 | PATCH | /quizzes/:id | enseignant propriétaire | 200 quiz complet | 403, 404, 409 `QUIZ_PUBLISHED`, 422 |
+| DELETE | /quizzes/:id | enseignant propriétaire | 204 (supprime aussi questions et tentatives ; points recalculés) | 403, 404 |
 | POST | /quizzes/:id/publish | enseignant propriétaire | 200 `Quiz` | 404, 409, 422 `QUIZ_INCOMPLETE` / `INVALID_SCHEDULE` |
 | POST | /quizzes/:id/close | enseignant propriétaire | 200 `Quiz` (résultats définitifs) | 404, 409 |
 | GET | /quizzes/:id/report | enseignant propriétaire | 200 `{questions[], submissions[], average…}` | 403, 404 |
@@ -162,6 +163,12 @@ Codes d'erreur : **401** non connecté, **403** mauvais rôle (ex. un étudiant 
 
 - Le calcul est fait par le serveur à partir des notes enregistrées (`api/src/modules/auth/level.ts`) ; l'app affiche le niveau sur l'accueil et une barre de progression dans le profil, mise à jour après chaque quiz. Les enseignants n'ont pas de niveau.
 
+## Supprimer des quiz (enseignant)
+
+- Sur l'accueil, **appui long** sur un quiz (ou lien **Sélectionner**) : mode sélection. Toucher coche ou décoche ; **Tout** / **Annuler**.
+- **Supprimer** demande confirmation et annonce le nombre de remises d'étudiants concernées.
+- La suppression est définitive : questions et tentatives sont effacées, le quiz disparaît chez les étudiants, et leurs points et classements sont recalculés.
+
 ## Inviter des étudiants
 
 - Sur la carte du cours, l'enseignant touche **Inviter**. Il obtient le **code** (à écrire au tableau) et un **lien** à partager : WhatsApp ou SMS depuis le téléphone, copie depuis le web.
@@ -182,8 +189,8 @@ Créés par `npm run seed`. Mot de passe de tous les comptes : **`QuizArena2026!
 
 ## Tests
 
-- **API** : `npm test` dans `api/`, 86 tests (auth et profil, niveaux et points, cours et invitations, quiz, horaires d'ouverture, tentatives et minuteur, erreurs), sur une base MongoDB en mémoire.
-- **App** : `flutter test` dans `app/`, 114 tests (blocs avec bloc_test et mocktail, niveaux, thème clair et sombre, formulaires, éditeur de quiz et horaires, lien d'invitation et redirections, formats de date, erreurs réseau).
+- **API** : `npm test` dans `api/`, 90 tests (auth et profil, niveaux et points, suppression de quiz, cours et invitations, quiz, horaires d'ouverture, tentatives et minuteur, erreurs), sur une base MongoDB en mémoire.
+- **App** : `flutter test` dans `app/`, 119 tests (blocs avec bloc_test et mocktail, niveaux, thème clair et sombre, sélection et suppression de quiz, formulaires, éditeur de quiz et horaires, lien d'invitation et redirections, formats de date, erreurs réseau).
 - La CI GitHub Actions lance les deux suites, `flutter analyze` et la vérification du format à chaque push et à chaque pull request.
 
 ## Déploiement (A14)

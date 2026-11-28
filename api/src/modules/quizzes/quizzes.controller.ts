@@ -35,6 +35,11 @@ export async function close(req: Request, res: Response) {
   res.json(await service.close(currentUser(req), idParams.parse(req.params).id));
 }
 
+export async function remove(req: Request, res: Response) {
+  await service.remove(currentUser(req), idParams.parse(req.params).id);
+  res.status(204).end();
+}
+
 export async function report(req: Request, res: Response) {
   res.json(await service.report(currentUser(req), idParams.parse(req.params).id));
 }

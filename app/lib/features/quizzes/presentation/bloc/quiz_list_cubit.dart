@@ -8,16 +8,50 @@ import '../../domain/repositories/quiz_repository.dart';
 enum QuizListStatus { initial, loading, success, failure }
 
 final class QuizListState extends Equatable {
-  const QuizListState({this.status = QuizListStatus.initial, this.quizzes = const [], this.message});
+  const QuizListState({
+    this.status = QuizListStatus.initial,
+    this.quizzes = const [],
+    this.message,
+    this.selecting = false,
+    this.selectedIds = const {},
+    this.deleting = false,
+    this.notice,
+  });
 
   final QuizListStatus status;
   final List<Quiz> quizzes;
   final String? message;
 
+  /// Enseignant : mode sélection (pour supprimer plusieurs quiz).
+  final bool selecting;
+  final Set<String> selectedIds;
+  final bool deleting;
+
+  /// Message ponctuel (SnackBar) après une suppression.
+  final String? notice;
+
   bool get isEmpty => status == QuizListStatus.success && quizzes.isEmpty;
 
+  List<Quiz> get selectedQuizzes => quizzes.where((q) => selectedIds.contains(q.id)).toList();
+
+  QuizListState copyWith({
+    List<Quiz>? quizzes,
+    bool? selecting,
+    Set<String>? selectedIds,
+    bool? deleting,
+    String? notice,
+  }) => QuizListState(
+    status: status,
+    quizzes: quizzes ?? this.quizzes,
+    message: message,
+    selecting: selecting ?? this.selecting,
+    selectedIds: selectedIds ?? this.selectedIds,
+    deleting: deleting ?? this.deleting,
+    notice: notice,
+  );
+
   @override
-  List<Object?> get props => [status, quizzes, message];
+  List<Object?> get props => [status, quizzes, message, selecting, selectedIds, deleting, notice];
 }
 
 /// Liste de quiz réutilisée par plusieurs écrans : quiz d'un cours,
@@ -41,6 +75,48 @@ class QuizListCubit extends Cubit<QuizListState> {
       (Err(:final failure), _) || (_, Err(:final failure)) => Err(failure),
     };
   });
+
+  // --- Sélection et suppression (enseignant) ---
+
+  void startSelection([String? quizId]) =>
+      emit(state.copyWith(selecting: true, selectedIds: {...state.selectedIds, ?quizId}));
+
+  void toggleSelection(String quizId) {
+    final ids = {...state.selectedIds};
+    if (!ids.remove(quizId)) ids.add(quizId);
+    emit(state.copyWith(selectedIds: ids));
+  }
+
+  void selectAll() => emit(state.copyWith(selectedIds: {for (final q in state.quizzes) q.id}));
+
+  void cancelSelection() => emit(state.copyWith(selecting: false, selectedIds: const {}));
+
+  /// Supprime les quiz sélectionnés ; ceux qui échouent restent sélectionnés.
+  Future<void> deleteSelected() async {
+    final ids = state.selectedIds.toList();
+    if (ids.isEmpty || state.deleting) return;
+    emit(state.copyWith(deleting: true));
+
+    final results = await Future.wait(ids.map(_repository.deleteQuiz));
+    if (isClosed) return;
+    final deleted = {
+      for (final (i, result) in results.indexed)
+        if (result is Ok) ids[i],
+    };
+    final failure = results.whereType<Err<void>>().firstOrNull?.failure;
+    final remaining = {...ids.where((id) => !deleted.contains(id))};
+    final done = deleted.length == 1 ? '1 quiz supprimé.' : '${deleted.length} quiz supprimés.';
+
+    emit(
+      state.copyWith(
+        quizzes: state.quizzes.where((q) => !deleted.contains(q.id)).toList(),
+        selecting: remaining.isNotEmpty,
+        selectedIds: remaining,
+        deleting: false,
+        notice: failure == null ? done : '${deleted.isEmpty ? '' : '$done '}Échec : ${failure.message}',
+      ),
+    );
+  }
 
   Future<void> retry() async {
     final query = _lastQuery;

@@ -18,6 +18,7 @@ import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/widgets/logout_button.dart';
 import '../../../quizzes/domain/entities/quiz.dart';
 import '../../../quizzes/presentation/bloc/quiz_list_cubit.dart';
+import '../../../quizzes/presentation/widgets/quiz_selection.dart';
 import '../../../quizzes/presentation/widgets/teacher_quiz_cards.dart';
 import '../../domain/entities/course.dart';
 import '../bloc/courses_bloc.dart';
@@ -114,6 +115,13 @@ class _TeacherHomeViewState extends State<TeacherHomeView> {
         BlocListener<CoursesBloc, CoursesState>(
           listenWhen: (p, c) => p.courses.isEmpty && c.courses.isNotEmpty,
           listener: (context, state) => _select(_selected(state.courses)!),
+        ),
+        BlocListener<QuizListCubit, QuizListState>(
+          listenWhen: (p, c) => c.notice != null && c.notice != p.notice,
+          listener: (context, state) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.notice!)));
+            context.read<CoursesBloc>().add(const CoursesRequested(refresh: true)); // nombre de quiz
+          },
         ),
         BlocListener<CoursesBloc, CoursesState>(
           listenWhen: (p, c) => c.action == ActionStatus.success || c.action == ActionStatus.failure,
@@ -328,12 +336,29 @@ class _CourseQuizzes extends StatelessWidget {
           message: 'Crée ton premier quiz avec le bouton ci-dessous.',
         ),
         QuizListStatus.success => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Sélection pour supprimer : barre d'actions, ou lien pour l'activer.
+            if (state.selecting)
+              const QuizSelectionBar()
+            else
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: context.read<QuizListCubit>().startSelection,
+                  child: Text('Sélectionner', style: AppText.semibold(12, color: AppColors.primary)),
+                ),
+              ),
+            const SizedBox(height: 10),
             for (final (i, quiz) in state.quizzes.indexed) ...[
               if (i > 0) const SizedBox(height: 17),
-              quiz.status == QuizStatus.draft
-                  ? DraftQuizCard(quiz: quiz, onTap: () => onOpenQuiz(quiz))
-                  : PublishedQuizCard(quiz: quiz, onTap: () => onOpenQuiz(quiz)),
+              SelectableQuiz(
+                quiz: quiz,
+                onOpen: () => onOpenQuiz(quiz),
+                builder: (onTap) => quiz.status == QuizStatus.draft
+                    ? DraftQuizCard(quiz: quiz, onTap: onTap)
+                    : PublishedQuizCard(quiz: quiz, onTap: onTap),
+              ),
             ],
           ],
         ),

@@ -319,6 +319,18 @@ export async function close(user: AuthUser, quizId: string) {
   return (await toSummaries([quiz], user))[0];
 }
 
+/**
+ * Suppression définitive d'un quiz par son enseignant, avec ses questions et
+ * toutes les tentatives : il disparaît des listes, des classements et des
+ * points des étudiants (recalculés à partir des tentatives restantes).
+ */
+export async function remove(user: AuthUser, quizId: string) {
+  const quiz = await findOwnedQuiz(quizId, user.id);
+  await Attempt.deleteMany({ quizId: quiz._id });
+  await Question.deleteMany({ quizId: quiz._id });
+  await Quiz.deleteOne({ _id: quiz._id });
+}
+
 // ---------------------------------------------------------------------------
 // Rapport (écran 08)
 // ---------------------------------------------------------------------------
