@@ -124,7 +124,7 @@ class QuizPlayView extends StatelessWidget {
                       child: IconButton(
                         tooltip: 'Fermer',
                         onPressed: () => context.pop(),
-                        icon: const AppIcon(AppIcons.close, size: 22),
+                        icon: AppIcon(AppIcons.close, size: 22, color: AppColors.ink),
                       ),
                     ),
                     Expanded(
@@ -180,7 +180,7 @@ class _QuizContent extends StatelessWidget {
                       onPressed: onClose,
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints.tightFor(width: 32, height: 34),
-                      icon: const AppIcon(AppIcons.close, size: 22),
+                      icon: AppIcon(AppIcons.close, size: 22, color: AppColors.ink),
                     ),
                     const SizedBox(width: 2),
                     Expanded(

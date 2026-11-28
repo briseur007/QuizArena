@@ -192,7 +192,7 @@ class QuizEditorView extends StatelessWidget {
                                 onPressed: () => _leave(context),
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints.tightFor(width: 32, height: 34),
-                                icon: const AppIcon(AppIcons.back, size: 22),
+                                icon: AppIcon(AppIcons.back, size: 22, color: AppColors.ink),
                               ),
                               Expanded(
                                 child: Text(
