@@ -13,9 +13,20 @@ Projet *Advanced Mobile Development — Year 3*. Stack : **Flutter + BLoC** (app
 
 ## Liens
 
-- API déployée : _à venir (M2)_
-- APK release : _à venir (M4)_
-- Vidéo démo : _à venir (M4)_
+- **Télécharger l'app Android** : [QuizArena.apk](https://github.com/briseur007/QuizArena/releases/latest/download/QuizArena.apk) · [page des versions](https://github.com/briseur007/QuizArena/releases)
+- **API en ligne** : https://quizarena-api-u7n3.onrender.com (contrôle : [`/health`](https://quizarena-api-u7n3.onrender.com/health))
+- Vidéo démo : _à venir_
+
+## Installer l'app sur un téléphone
+
+1. Sur le téléphone Android (version 7.0 ou plus), ouvrir le lien **Télécharger l'app Android** ci-dessus dans le navigateur.
+2. Ouvrir le fichier `QuizArena.apk` téléchargé. Android demande d'**autoriser l'installation d'applications inconnues** pour le navigateur : l'activer, puis revenir.
+3. Toucher **Installer**. Si Play Protect affiche « Appli inconnue » : **Plus de détails → Installer quand même** (normal pour une app hors Play Store).
+4. Ouvrir **QuizArena**, choisir **Étudiant** ou **Enseignant**, se connecter avec un compte de démo (voir [Comptes de test](#comptes-de-test)).
+
+La première connexion peut prendre 30 à 60 secondes : le serveur gratuit de Render se met en veille après 15 minutes sans visite et se réveille à la première requête.
+
+**Publier une nouvelle version** : construire l'APK (voir [Déploiement](#déploiement-a14)), puis sur GitHub **Releases → Draft a new release**, créer le tag (`v1.1`…) et joindre l'APK renommé **`QuizArena.apk`** : le lien ci-dessus pointe toujours vers la dernière version publiée.
 
 ## Le sujet (fiche T17)
 
@@ -195,14 +206,16 @@ Créés par `npm run seed`. Mot de passe de tous les comptes : **`QuizArena2026!
 
 ## Déploiement (A14)
 
-1. **MongoDB Atlas** : créer un cluster gratuit, un utilisateur de base, autoriser l'accès réseau de l'hébergeur, copier l'URI `mongodb+srv://…`.
-2. **Hébergeur** (Render, Railway…) : service Node depuis ce dépôt, dossier racine `api`, build `npm ci && npm run build`, démarrage `npm start`.
-3. Variables d'environnement : `NODE_ENV=production`, `MONGODB_URI`, `JWT_ACCESS_SECRET` (nouveau secret aléatoire), `TRUST_PROXY=1`.
-4. Une fois en ligne : `npm run seed -- --force` avec la `MONGODB_URI` de production (depuis votre poste), puis vérifier `https://<votre-api>/health`.
-5. App : `flutter build apk --release --dart-define=API_URL=https://<votre-api>`.
+**En place** : base **MongoDB Atlas** (cluster gratuit M0, Paris) et API sur **Render** (offre gratuite, Francfort), décrite par [`render.yaml`](render.yaml).
+
+1. **MongoDB Atlas** : cluster gratuit, utilisateur de base, accès réseau `0.0.0.0/0` (Render n'a pas d'IP fixe), URI `mongodb+srv://…/quizarena?…`.
+2. **Render** : **New → Blueprint** sur ce dépôt. `render.yaml` crée le service (dossier `api`, build `npm ci --include=dev && npm run build`, démarrage `npm start`, contrôle `/health`) ; `JWT_ACCESS_SECRET` est généré par Render, seule `MONGODB_URI` est demandée.
+3. **Données de démo** : depuis un poste, avec l'URI d'Atlas dans un fichier `api/.env.atlas` (ignoré par Git) : `npx tsx --env-file=.env.atlas src/seed.ts`.
+4. **APK** : `flutter build apk --release --dart-define=API_URL=https://quizarena-api-u7n3.onrender.com`. La signature utilise `app/android/key.properties` et une clé `.jks` gardées hors du dépôt (sans elles, la construction se rabat sur la clé de debug).
 
 ## Limites connues
 
 - Le jeton d'accès reste valide jusqu'à son expiration (15 min) après une déconnexion ; seule la session (refresh token) est révoquée immédiatement.
 - Le mode quiz en direct (fonctionnalité avancée) n'est pas encore implémenté.
-- L'APK release est encore signé avec la clé de debug.
+- Offre gratuite de Render : le serveur s'endort après 15 minutes d'inactivité (premier appel lent, 30 à 60 s).
+- Le lien d'invitation ouvre l'app sur le web ; sur Android, il affiche une page avec le code à saisir (l'ouverture directe de l'app via Android App Links n'est pas configurée).
