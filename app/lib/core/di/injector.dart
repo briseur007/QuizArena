@@ -29,6 +29,8 @@ import '../../features/quizzes/presentation/bloc/quiz_list_cubit.dart';
 import '../../features/quizzes/presentation/bloc/quiz_report_cubit.dart';
 import '../../features/courses/presentation/bloc/join_course_cubit.dart';
 import '../network/api_client.dart';
+import '../live/live_updates.dart';
+import '../live/sse_live_updates.dart';
 import '../network/auth_interceptor.dart';
 import '../router/pending_invite.dart';
 import '../storage/json_cache.dart';
@@ -62,7 +64,8 @@ void configureDependencies() {
     ..registerLazySingleton(() => CourseRemoteDataSource(getIt()))
     ..registerLazySingleton(() => CourseLocalDataSource(getIt()))
     ..registerLazySingleton(() => QuizRemoteDataSource(getIt()))
-    ..registerLazySingleton(() => AttemptRemoteDataSource(getIt()));
+    ..registerLazySingleton(() => AttemptRemoteDataSource(getIt()))
+    ..registerLazySingleton<LiveUpdates>(() => SseLiveUpdates(getIt())); // temps réel (SSE)
 
   // --- Repositories (contrat → implémentation) ----------------------------
   getIt
@@ -91,9 +94,9 @@ void configureDependencies() {
     ..registerFactory(() => CoursesBloc(getIt()))
     ..registerFactory(() => QuizListCubit(getIt()))
     ..registerFactory(() => QuizEditorBloc(getIt()))
-    ..registerFactory(() => QuizReportCubit(getIt()))
+    ..registerFactory(() => QuizReportCubit(getIt(), getIt()))
     ..registerFactory(() => QuizPlayBloc(getIt()))
     ..registerFactory(() => ResultCubit(getIt()))
-    ..registerFactory(() => LeaderboardCubit(getIt()))
+    ..registerFactory(() => LeaderboardCubit(getIt(), getIt()))
     ..registerFactory(() => LatestResultCubit(getIt()));
 }

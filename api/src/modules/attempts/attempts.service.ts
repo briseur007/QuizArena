@@ -5,6 +5,7 @@ import { conflict, notFound, unprocessable } from '../../middlewares/error.js';
 import { User } from '../auth/user.model.js';
 import { Course } from '../courses/course.model.js';
 import { findAccessibleCourse } from '../courses/courses.service.js';
+import { publish } from '../live/live.bus.js';
 import { Question } from '../quizzes/question.model.js';
 import { Quiz } from '../quizzes/quiz.model.js';
 import { findVisibleQuiz, isUpcoming } from '../quizzes/quizzes.service.js';
@@ -67,6 +68,7 @@ export async function start(user: AuthUser, quizId: string) {
       startedAt,
       expiresAt: deadline(startedAt, quiz.durationMinutes, quiz.closesAt),
     });
+    publish(quiz._id.toString(), 'attempt_started');
     return { created: true, attempt: await toAttemptDto(attempt, quiz.title) };
   } catch (err) {
     // Deux démarrages simultanés : l'index unique n'en laisse passer qu'un ;

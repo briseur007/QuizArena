@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/error/result.dart';
+import '../../../../core/live/coalescing_refresher.dart';
+import '../../../../core/live/live_updates.dart';
 import '../../domain/entities/leaderboard.dart';
 import '../../domain/repositories/attempt_repository.dart';
 
@@ -45,10 +49,17 @@ final class LeaderboardState extends Equatable {
 }
 
 /// Écran 05 · Classement, avec bascule « Ce quiz / Mon cours ».
+/// Se met à jour en direct quand un étudiant remet sa copie.
 class LeaderboardCubit extends Cubit<LeaderboardState> {
-  LeaderboardCubit(this._repository) : super(const LeaderboardState());
+  LeaderboardCubit(this._repository, this._live) : super(const LeaderboardState()) {
+    _refresher = CoalescingRefresher(_fetchSilently);
+  }
 
   final AttemptRepository _repository;
+  final LiveUpdates _live;
+  late final CoalescingRefresher _refresher;
+  StreamSubscription<LiveEvent>? _subscription;
+  String? _watchedQuizId;
 
   /// Sans [quizId] (onglet Classement), on prend le dernier quiz remis.
   Future<void> load({String? quizId, String? courseId}) async {
@@ -70,8 +81,22 @@ class LeaderboardCubit extends Cubit<LeaderboardState> {
     }
 
     emit(state.copyWith(quizId: quizId, courseId: courseId));
+    _watch(quizId);
     await _fetch();
   }
+
+  /// Abonnement temps réel au quiz affiché (un seul à la fois).
+  void _watch(String quizId) {
+    if (_watchedQuizId == quizId) return;
+    _watchedQuizId = quizId;
+    unawaited(_subscription?.cancel());
+    _subscription = _live.quizEvents(quizId).listen((event) {
+      if (event.changesData || event.type == LiveEventType.ready && _connectedBefore) _refresher.request();
+      if (event.type == LiveEventType.ready) _connectedBefore = true;
+    });
+  }
+
+  bool _connectedBefore = false;
 
   Future<void> scopeChanged(LeaderboardScope scope) async {
     if (scope == state.scope || state.quizId == null) return;
@@ -80,6 +105,29 @@ class LeaderboardCubit extends Cubit<LeaderboardState> {
   }
 
   Future<void> retry() => state.quizId == null ? load() : _fetch();
+
+  /// Recharge sans indicateur de chargement ; en cas d'échec, on garde l'affichage.
+  Future<void> _fetchSilently() async {
+    if (state.status != LeaderboardStatus.success && state.status != LeaderboardStatus.empty) return;
+    final id = state.scope == LeaderboardScope.quiz ? state.quizId : state.courseId;
+    if (id == null) return;
+    final result = await _repository.leaderboard(state.scope, id);
+    if (isClosed) return;
+    if (result case Ok(:final value)) {
+      emit(
+        state.copyWith(
+          status: value.entries.isEmpty ? LeaderboardStatus.empty : LeaderboardStatus.success,
+          leaderboard: value,
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    await _subscription?.cancel();
+    return super.close();
+  }
 
   Future<void> _fetch() async {
     final id = state.scope == LeaderboardScope.quiz ? state.quizId! : state.courseId!;
