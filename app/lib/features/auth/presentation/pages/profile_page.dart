@@ -6,10 +6,12 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text.dart';
-import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/theme/theme_cubit.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/progress_track.dart';
+import '../../../../core/widgets/segmented_switch.dart';
 import '../../../../core/widgets/surface_card.dart';
 import '../../../../core/widgets/tag.dart';
 import '../../domain/entities/user.dart';
@@ -41,20 +43,21 @@ class ProfilePage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _row('Adresse e-mail', Text(user.email, style: AppText.semibold(13))),
-                const Divider(height: 24, color: AppColors.border),
+                Divider(height: 24, color: AppColors.border),
                 _row('Rôle', Tag(user.role.label)),
               ],
             ),
           ),
           if (!user.isTeacher) LevelCard(user: user),
+          const AppearanceCard(),
           SurfaceCard(
             onTap: () => context.push(Routes.editProfile),
             child: Row(
               children: [
-                const AppIcon(AppIcons.user, size: 20, color: AppColors.primary),
+                AppIcon(AppIcons.user, size: 20, color: AppColors.primary),
                 const SizedBox(width: 10),
                 Expanded(child: Text('Modifier mes informations', style: AppText.semibold(14))),
-                const AppIcon(AppIcons.chevron, color: AppColors.muted),
+                AppIcon(AppIcons.chevron, color: AppColors.muted),
               ],
             ),
           ),
@@ -110,6 +113,37 @@ class LevelCard extends StatelessWidget {
             'Chaque niveau demande un peu plus de points que le précédent.',
             style: AppText.regular(11, color: AppColors.muted),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Thème de l'app : clair (jour), sombre (nuit) ou celui du téléphone.
+class AppearanceCard extends StatelessWidget {
+  const AppearanceCard({super.key});
+
+  static const _labels = {ThemeMode.light: 'Clair', ThemeMode.dark: 'Sombre', ThemeMode.system: 'Auto'};
+
+  @override
+  Widget build(BuildContext context) {
+    final mode = context.watch<ThemeCubit>().state;
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Apparence', style: AppText.bold(15)),
+          const SizedBox(height: 4),
+          Text(
+            mode == ThemeMode.system
+                ? 'Suit le thème du téléphone (jour ou nuit).'
+                : mode == ThemeMode.dark
+                ? 'Thème sombre, plus reposant le soir.'
+                : 'Thème clair, celui de la maquette.',
+            style: AppText.regular(11, color: AppColors.muted),
+          ),
+          const SizedBox(height: 12),
+          SegmentedSwitch<ThemeMode>(options: _labels, selected: mode, onChanged: context.read<ThemeCubit>().select),
         ],
       ),
     );

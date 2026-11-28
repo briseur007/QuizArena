@@ -171,7 +171,7 @@ class _ReportContentState extends State<_ReportContent> {
                           ),
                           Tag('${s.score}/${s.total}'),
                           const SizedBox(width: 12),
-                          const AppIcon(AppIcons.chevron, size: 16, color: AppColors.muted),
+                          AppIcon(AppIcons.chevron, size: 16, color: AppColors.muted),
                         ],
                       ),
                     ),

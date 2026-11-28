@@ -21,7 +21,7 @@ Future<int?> showNumberPicker(
   return showModalBottomSheet<int>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
+    backgroundColor: AppColors.surface,
     showDragHandle: true,
     builder: (_) => _NumberPicker(title: title, value: value, min: min, max: max, unit: unit, presets: presets),
   );

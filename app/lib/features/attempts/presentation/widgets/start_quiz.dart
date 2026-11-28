@@ -16,7 +16,7 @@ Future<void> startQuiz(BuildContext context, Quiz quiz, {VoidCallback? onFinishe
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       title: Text(quiz.title, style: AppText.bold(19)),
       content: Text(
         '${Fmt.plural(quiz.questionCount, 'question')} · ${quiz.durationMinutes} min · '

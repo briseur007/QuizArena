@@ -15,8 +15,10 @@ enum AppIcons {
   eye,
   logout,
   minus,
+  moon,
   plus,
   radio,
+  sun,
   user;
 
   String get asset => 'assets/icons/$name.svg';

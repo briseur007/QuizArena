@@ -39,19 +39,19 @@ class StudentCoursePage extends StatelessWidget {
                   onBack: () => context.pop(),
                 ),
                 switch (state.status) {
-                  QuizListStatus.initial || QuizListStatus.loading => const LoadingView(),
+                  QuizListStatus.initial || QuizListStatus.loading => LoadingView(),
                   QuizListStatus.failure => ErrorView(
                     message: state.message ?? 'Erreur',
                     onRetry: context.read<QuizListCubit>().retry,
                   ),
-                  QuizListStatus.success when state.quizzes.isEmpty => const EmptyView(
+                  QuizListStatus.success when state.quizzes.isEmpty => EmptyView(
                     title: 'Aucun quiz publié',
                     message: 'Ton enseignant n’a pas encore publié de quiz dans ce cours.',
                   ),
                   QuizListStatus.success => Column(
                     children: [
                       for (final (i, quiz) in state.quizzes.indexed) ...[
-                        if (i > 0) const SizedBox(height: 14),
+                        if (i > 0) SizedBox(height: 14),
                         _StudentQuizTile(
                           quiz: quiz,
                           onStart: () => startQuiz(
@@ -87,16 +87,16 @@ class _StudentQuizTile extends StatelessWidget {
     final upcoming = quiz.isUpcoming();
     return SurfaceCard(
       onTap: quiz.canAttempt ? onStart : (done ? onLeaderboard : null),
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               if (upcoming)
-                const Tag.warning('À VENIR')
+                Tag.warning('À VENIR')
               else if (quiz.canAttempt)
-                const Tag('À FAIRE')
+                Tag('À FAIRE')
               else if (done)
                 const Tag.success('TERMINÉ')
               else

@@ -6,6 +6,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:quiz_arena/core/error/failure.dart';
 import 'package:quiz_arena/core/error/result.dart';
 import 'package:quiz_arena/core/theme/app_theme.dart';
+import 'package:quiz_arena/core/theme/theme_cubit.dart';
 import 'package:quiz_arena/features/auth/domain/repositories/auth_repository.dart';
 import 'package:quiz_arena/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:quiz_arena/features/auth/presentation/bloc/login_cubit.dart';
@@ -14,6 +15,8 @@ import 'package:quiz_arena/features/auth/presentation/pages/login_page.dart';
 import '../../helpers/fixtures.dart';
 
 class MockAuthRepository extends Mock implements AuthRepository {}
+
+class MockThemeStorage extends Mock implements ThemeStorage {}
 
 class MockAuthBloc extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
 
@@ -39,6 +42,7 @@ void main() {
           providers: [
             BlocProvider<AuthBloc>.value(value: authBloc),
             BlocProvider(create: (_) => LoginCubit(repo)),
+            BlocProvider(create: (_) => ThemeCubit(MockThemeStorage())),
           ],
           child: const LoginView(),
         ),

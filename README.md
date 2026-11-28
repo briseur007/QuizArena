@@ -145,6 +145,12 @@ Codes d'erreur : **401** non connecté, **403** mauvais rôle (ex. un étudiant 
 
 **Horaires d'ouverture** (facultatifs, champs `opensAt` et `closesAt` du quiz, en ISO 8601) : avant `opensAt`, le quiz est visible mais ne peut pas démarrer (409 `QUIZ_NOT_OPEN_YET`, aucune question envoyée) ; à `closesAt`, il se ferme tout seul ; la fin d'une tentative ne dépasse jamais `closesAt`, donc tout le monde a fini à l'heure de fermeture. Sans horaires, le quiz est jouable de la publication à la fermeture manuelle.
 
+## Thème clair et sombre
+
+- **Bouton soleil / lune** en haut de l'écran de connexion et des accueils : bascule entre le mode jour et le mode nuit.
+- **Profil → Apparence** : *Clair*, *Sombre* ou *Auto* (suit le thème du téléphone).
+- Le choix est mémorisé sur l'appareil, même après une déconnexion. Les deux palettes sont définies dans `app/lib/core/theme/app_colors.dart`.
+
 ## Niveaux et points
 
 - **1 point par bonne réponse.** Pour chaque quiz, seule la **meilleure tentative** compte : refaire un quiz ne permet pas d'empiler des points.
@@ -177,7 +183,7 @@ Créés par `npm run seed`. Mot de passe de tous les comptes : **`QuizArena2026!
 ## Tests
 
 - **API** : `npm test` dans `api/`, 86 tests (auth et profil, niveaux et points, cours et invitations, quiz, horaires d'ouverture, tentatives et minuteur, erreurs), sur une base MongoDB en mémoire.
-- **App** : `flutter test` dans `app/`, 108 tests (blocs avec bloc_test et mocktail, niveaux, formulaires, éditeur de quiz et horaires, lien d'invitation et redirections, formats de date, erreurs réseau).
+- **App** : `flutter test` dans `app/`, 114 tests (blocs avec bloc_test et mocktail, niveaux, thème clair et sombre, formulaires, éditeur de quiz et horaires, lien d'invitation et redirections, formats de date, erreurs réseau).
 - La CI GitHub Actions lance les deux suites, `flutter analyze` et la vérification du format à chaque push et à chaque pull request.
 
 ## Déploiement (A14)

@@ -18,7 +18,7 @@ Future<void> showInviteSheet(BuildContext context, String courseId) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
+    backgroundColor: AppColors.surface,
     showDragHandle: true,
     builder: (_) => BlocProvider.value(
       value: bloc,
@@ -44,7 +44,7 @@ class _InviteSheet extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         title: Text('Générer un nouveau code ?', style: AppText.bold(17)),
         content: Text(
           'L’ancien code et l’ancien lien ne fonctionneront plus. '
@@ -154,7 +154,7 @@ class _InviteSheet extends StatelessWidget {
                 const SizedBox(height: 8),
                 TextButton.icon(
                   onPressed: busy ? null : () => _regenerate(context),
-                  icon: const AppIcon(AppIcons.close, size: 15, color: AppColors.danger),
+                  icon: AppIcon(AppIcons.close, size: 15, color: AppColors.danger),
                   label: Text(
                     busy ? 'Génération…' : 'Le code a circulé ? Générer un nouveau code',
                     style: AppText.semibold(12, color: AppColors.danger),
@@ -181,7 +181,7 @@ class _OutlineAction extends StatelessWidget {
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 13),
-        side: const BorderSide(color: AppColors.primary),
+        side: BorderSide(color: AppColors.primary),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       child: Text(label, style: AppText.semibold(13, color: AppColors.primary)),

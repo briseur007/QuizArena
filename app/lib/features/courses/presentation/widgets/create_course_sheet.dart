@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text.dart';
 import '../../../../core/widgets/labeled_field.dart';
 import '../../../../core/widgets/primary_button.dart';
@@ -10,7 +11,7 @@ Future<({String name, String level})?> showCreateCourseSheet(BuildContext contex
   return showModalBottomSheet<({String name, String level})>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
+    backgroundColor: AppColors.surface,
     showDragHandle: true,
     builder: (context) => const _CreateCourseForm(),
   );

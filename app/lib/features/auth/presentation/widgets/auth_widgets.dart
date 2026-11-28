@@ -4,6 +4,7 @@ import '../../../../core/router/pending_invite.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/theme_toggle_button.dart';
 
 /// Logo « Q QuizArena » de l'écran de connexion.
 class BrandHeader extends StatelessWidget {
@@ -24,7 +25,9 @@ class BrandHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        Text('QuizArena', style: AppText.bold(21)),
+        Expanded(child: Text('QuizArena', style: AppText.bold(21))),
+        // Mode jour / nuit, disponible dès l'écran de connexion.
+        const ThemeToggleButton(),
       ],
     );
   }
@@ -116,7 +119,7 @@ class InviteBanner extends StatelessWidget {
             decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(12)),
             child: Row(
               children: [
-                const AppIcon(AppIcons.book, size: 20, color: AppColors.primary),
+                AppIcon(AppIcons.book, size: 20, color: AppColors.primary),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -128,7 +131,7 @@ class InviteBanner extends StatelessWidget {
                 IconButton(
                   tooltip: 'Ignorer l’invitation',
                   onPressed: invite.clear,
-                  icon: const AppIcon(AppIcons.close, size: 16, color: AppColors.primary),
+                  icon: AppIcon(AppIcons.close, size: 16, color: AppColors.primary),
                 ),
               ],
             ),

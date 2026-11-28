@@ -13,7 +13,7 @@ Future<void> confirmLogout(BuildContext context) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       title: Text('Se déconnecter ?', style: AppText.bold(17)),
       content: Text(
         'Tu pourras te reconnecter avec ton e-mail et ton mot de passe.',
@@ -44,13 +44,13 @@ class LogoutButton extends StatelessWidget {
       tooltip: 'Se déconnecter',
       onPressed: () => confirmLogout(context),
       style: IconButton.styleFrom(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: AppColors.border),
         ),
       ),
-      icon: const AppIcon(AppIcons.logout, size: 18, color: AppColors.primary),
+      icon: AppIcon(AppIcons.logout, size: 18, color: AppColors.primary),
     );
   }
 }

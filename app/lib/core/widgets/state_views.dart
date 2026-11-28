@@ -10,7 +10,7 @@ class LoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Padding(
         padding: EdgeInsets.all(32),
         child: CircularProgressIndicator(color: AppColors.primary),
@@ -73,7 +73,7 @@ class ErrorView extends StatelessWidget {
               onPressed: onRetry,
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.primary,
-                side: const BorderSide(color: AppColors.primary),
+                side: BorderSide(color: AppColors.primary),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
               child: Text('Réessayer', style: AppText.semibold(13, color: AppColors.primary)),

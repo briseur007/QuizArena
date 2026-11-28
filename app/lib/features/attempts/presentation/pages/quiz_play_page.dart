@@ -42,7 +42,7 @@ class QuizPlayView extends StatelessWidget {
     final quit = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
         title: Text('Quitter le quiz ?', style: AppText.bold(17)),
         content: Text(
           'Tes réponses sont enregistrées, mais le chronomètre continue. '
@@ -70,7 +70,7 @@ class QuizPlayView extends StatelessWidget {
       final ok = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.surface,
           title: Text('Envoyer le quiz ?', style: AppText.bold(17)),
           content: Text(
             '${Fmt.plural(missing, 'question reste', 'questions restent')} sans réponse. '
@@ -214,7 +214,7 @@ class _QuizContent extends StatelessWidget {
                 const SizedBox(height: 17),
 
                 // Énoncé
-                const Align(alignment: Alignment.centerLeft, child: Tag('UNE SEULE RÉPONSE')),
+                Align(alignment: Alignment.centerLeft, child: Tag('UNE SEULE RÉPONSE')),
                 const SizedBox(height: 10),
                 Text(question.text, style: AppText.bold(25)),
                 const SizedBox(height: 17),
@@ -328,7 +328,7 @@ class _AnswerOption extends StatelessWidget {
       label: 'Réponse $letter : $text',
       excludeSemantics: true,
       child: Material(
-        color: selected ? AppColors.primarySoft : Colors.white,
+        color: selected ? AppColors.primarySoft : AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(color: selected ? AppColors.primary : AppColors.border, width: selected ? 1.5 : 1),
@@ -362,7 +362,7 @@ class _AnswerOption extends StatelessWidget {
                 ),
                 if (selected) ...[
                   const SizedBox(width: 12),
-                  const AppIcon(AppIcons.check, size: 17, color: AppColors.primary),
+                  AppIcon(AppIcons.check, size: 17, color: AppColors.primary),
                 ],
               ],
             ),

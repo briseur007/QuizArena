@@ -24,5 +24,15 @@ class JsonCache {
     }
   }
 
-  Future<void> clear() => _prefs.clear();
+  /// Préfixe des clés du cache (`cache.user`, `cache.courses`…).
+  static const prefix = 'cache.';
+
+  /// Efface les données en cache (déconnexion) sans toucher aux réglages de
+  /// l'appareil, comme le thème choisi.
+  Future<void> clear() async {
+    final keys = await _prefs.getKeys();
+    for (final key in keys.where((k) => k.startsWith(prefix))) {
+      await _prefs.remove(key);
+    }
+  }
 }

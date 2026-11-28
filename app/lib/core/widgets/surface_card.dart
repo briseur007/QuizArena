@@ -10,7 +10,7 @@ class SurfaceCard extends StatelessWidget {
     this.onTap,
     this.padding = const EdgeInsets.all(14),
     this.radius = 16,
-    this.color = AppColors.surface,
+    this.color,
     this.border,
   });
 
@@ -18,14 +18,16 @@ class SurfaceCard extends StatelessWidget {
   final VoidCallback? onTap;
   final EdgeInsets padding;
   final double radius;
-  final Color color;
+
+  /// Par défaut : la couleur de surface du thème.
+  final Color? color;
   final BoxBorder? border;
 
   @override
   Widget build(BuildContext context) {
     final shape = BorderRadius.circular(radius);
     return Material(
-      color: color,
+      color: color ?? AppColors.surface,
       borderRadius: shape,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
