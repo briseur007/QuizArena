@@ -52,12 +52,25 @@ export const question = (text: string, correct = 0) => ({
 export async function createQuiz(
   teacher: TestUser,
   courseId: string,
-  { publish = true, maxAttempts = 1, questions = [question('Q1', 0), question('Q2', 1), question('Q3', 2)] } = {},
+  {
+    publish = true,
+    maxAttempts = 1,
+    questions = [question('Q1', 0), question('Q2', 1), question('Q3', 2)],
+    opensAt = null as Date | null,
+    closesAt = null as Date | null,
+  } = {},
 ) {
   const res = await api()
     .post(`/courses/${courseId}/quizzes`)
     .set(teacher.auth)
-    .send({ title: 'Flutter & BLoC', durationMinutes: 10, maxAttempts, questions })
+    .send({
+      title: 'Flutter & BLoC',
+      durationMinutes: 10,
+      maxAttempts,
+      questions,
+      opensAt: opensAt?.toISOString() ?? null,
+      closesAt: closesAt?.toISOString() ?? null,
+    })
     .expect(201);
   if (publish) await api().post(`/quizzes/${res.body.id}/publish`).set(teacher.auth).expect(200);
   return res.body as { id: string; questions: { id: string }[] };

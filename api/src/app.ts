@@ -4,6 +4,7 @@ import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler, routeNotFound } from './middlewares/error.js';
+import { invitePage } from './modules/courses/invite.page.js';
 import { apiRoutes } from './routes.js';
 
 export interface AppOptions {
@@ -37,6 +38,9 @@ export function createApp(options: AppOptions = {}) {
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
+
+  // Lien d'invitation ouvert hors de l'app : page qui affiche le code à saisir.
+  app.get('/join/:code', invitePage);
 
   app.use(apiRoutes(authLimiter));
 

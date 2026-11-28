@@ -12,6 +12,10 @@ abstract interface class CourseRepository {
   /// Étudiant : rejoindre un cours avec son code d'invitation.
   Future<Result<Course>> joinCourse(String code);
 
+  /// Enseignant : nouveau code d'invitation (l'ancien code et l'ancien lien
+  /// cessent de fonctionner ; les inscrits restent inscrits).
+  Future<Result<Course>> regenerateCode(String courseId);
+
   /// Enseignant : créer un cours (le serveur génère le code).
   Future<Result<Course>> createCourse({required String name, required String level});
 }

@@ -129,10 +129,34 @@ export async function join(user: AuthUser, code: string) {
   try {
     await Enrollment.create({ courseId: course._id, studentId: user.id });
   } catch (err) {
-    if (isDuplicateKey(err)) throw conflict('Tu es déjà inscrit à ce cours', 'ALREADY_ENROLLED');
+    // L'identifiant du cours permet à l'app d'y emmener l'étudiant (lien d'invitation).
+    if (isDuplicateKey(err)) {
+      throw conflict('Tu es déjà inscrit à ce cours', 'ALREADY_ENROLLED', { courseId: course._id.toString() });
+    }
     throw err;
   }
   return (await toCourseDtos([course], user))[0];
+}
+
+/**
+ * Nouveau code d'invitation (et donc nouveau lien) : l'ancien cesse aussitôt
+ * de fonctionner ; les étudiants déjà inscrits restent inscrits.
+ */
+export async function regenerateCode(user: AuthUser, courseId: string) {
+  const course = await findOwnedCourse(courseId, user.id);
+  const previous = course.code;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    let code = randomCode();
+    while (code === previous) code = randomCode();
+    try {
+      course.code = code;
+      await course.save();
+      return (await toCourseDtos([course], user))[0];
+    } catch (err) {
+      if (!isDuplicateCode(err)) throw err;
+    }
+  }
+  throw conflict('Impossible de générer un code unique, réessaie', 'CODE_COLLISION');
 }
 
 // ---------------------------------------------------------------------------

@@ -26,10 +26,46 @@ export interface QuizSummaryDto {
   maxAttempts: number;
   questionCount: number;
   status: string;
+  opensAt: string | null;
+  closesAt: string | null;
   attemptsUsed: number;
   submissionCount: number;
   studentCount: number;
 }
+
+// ---------------------------------------------------------------------------
+// Horaires d'ouverture
+// ---------------------------------------------------------------------------
+
+/**
+ * Fermeture automatique : un quiz ouvert dont l'heure de fermeture est passée
+ * devient « fermé ». Faite à la lecture (comme la finalisation des tentatives
+ * expirées), donc sans tâche planifiée.
+ */
+export async function closeEndedQuizzes(filter: Record<string, unknown> = {}, now = new Date()) {
+  const ended = await Quiz.find({ ...filter, status: 'open', closesAt: { $lte: now } })
+    .select('_id closesAt')
+    .lean();
+  if (ended.length === 0) return;
+  await Quiz.bulkWrite(
+    ended.map((q) => ({
+      updateOne: { filter: { _id: q._id, status: 'open' }, update: { $set: { status: 'closed', closedAt: q.closesAt } } },
+    })),
+  );
+}
+
+/** Même règle, pour un quiz déjà chargé. */
+async function closeIfEnded(quiz: QuizDoc, now = new Date()): Promise<QuizDoc> {
+  if (quiz.status === 'open' && quiz.closesAt && quiz.closesAt <= now) {
+    quiz.set({ status: 'closed', closedAt: quiz.closesAt });
+    await quiz.save();
+  }
+  return quiz;
+}
+
+/** Publié, mais pas encore ouvert : on ne peut pas encore le démarrer. */
+export const isUpcoming = (quiz: { status: string; opensAt?: Date | null }, now = new Date()) =>
+  quiz.status === 'open' && !!quiz.opensAt && quiz.opensAt > now;
 
 // ---------------------------------------------------------------------------
 // Accès
@@ -39,7 +75,7 @@ export interface QuizSummaryDto {
 export async function findOwnedQuiz(quizId: string, teacherId: string): Promise<QuizDoc> {
   const quiz = await Quiz.findOne({ _id: quizId, teacherId });
   if (!quiz) throw notFound('Quiz introuvable');
-  return quiz;
+  return closeIfEnded(quiz);
 }
 
 /**
@@ -55,7 +91,7 @@ export async function findVisibleQuiz(quizId: string, user: AuthUser): Promise<Q
     const enrolled = await Enrollment.exists({ courseId: quiz.courseId, studentId: user.id });
     if (!enrolled || quiz.status === 'draft') throw notFound('Quiz introuvable');
   }
-  return quiz;
+  return closeIfEnded(quiz);
 }
 
 // ---------------------------------------------------------------------------
@@ -108,12 +144,18 @@ async function toSummaries(quizzes: QuizDoc[], user: AuthUser): Promise<QuizSumm
       maxAttempts: q.maxAttempts,
       questionCount: q.questionCount,
       status: q.status,
+      ...schedule(q),
       attemptsUsed: user.role === 'student' ? n : 0,
       submissionCount: user.role === 'teacher' ? n : 0,
       studentCount: studentsByCourse.get(q.courseId.toString()) ?? 0,
     };
   });
 }
+
+const schedule = (q: QuizDoc) => ({
+  opensAt: q.opensAt?.toISOString() ?? null,
+  closesAt: q.closesAt?.toISOString() ?? null,
+});
 
 /** Quiz complet pour l'enseignant, bonnes réponses comprises. */
 async function toFullQuiz(quiz: QuizDoc) {
@@ -125,6 +167,7 @@ async function toFullQuiz(quiz: QuizDoc) {
     durationMinutes: quiz.durationMinutes,
     maxAttempts: quiz.maxAttempts,
     status: quiz.status,
+    ...schedule(quiz),
     questions: questions.map((q) => ({
       id: q._id.toString(),
       text: q.text ?? '',
@@ -141,6 +184,7 @@ async function toFullQuiz(quiz: QuizDoc) {
 
 export async function listCourseQuizzes(user: AuthUser, courseId: string, query: ListQuery) {
   await findAccessibleCourse(courseId, user);
+  await closeEndedQuizzes({ courseId });
   const filter: Record<string, unknown> = { courseId };
   // L'étudiant ne voit jamais les brouillons.
   if (user.role === 'student') filter.status = query.status && query.status !== 'draft' ? query.status : { $ne: 'draft' };
@@ -155,6 +199,7 @@ export async function listCourseQuizzes(user: AuthUser, courseId: string, query:
 
 export async function listMyQuizzes(user: AuthUser, query: ListQuery) {
   if (user.role === 'teacher') {
+    await closeEndedQuizzes({ teacherId: user.id });
     const filter = { teacherId: user.id, ...(query.status ? { status: query.status } : {}) };
     const [quizzes, total] = await Promise.all([
       Quiz.find(filter).sort({ createdAt: -1 }).skip(skipFor(query)).limit(query.limit),
@@ -165,6 +210,7 @@ export async function listMyQuizzes(user: AuthUser, query: ListQuery) {
 
   // Étudiant : quiz publiés de ses cours.
   const courseIds = await studentCourseIds(user.id);
+  await closeEndedQuizzes({ courseId: { $in: courseIds } });
   const filter: Record<string, unknown> = {
     courseId: { $in: courseIds },
     status: query.todo ? 'open' : query.status && query.status !== 'draft' ? query.status : { $ne: 'draft' },
@@ -173,7 +219,13 @@ export async function listMyQuizzes(user: AuthUser, query: ListQuery) {
   let summaries = await toSummaries(quizzes, user);
   // « À faire » : il reste au moins une tentative (calcul qui dépend des tentatives,
   // donc fait après la requête ; le nombre de quiz par étudiant reste petit).
-  if (query.todo) summaries = summaries.filter((q) => q.attemptsUsed < q.maxAttempts);
+  if (query.todo) {
+    // Les quiz jouables d'abord, ceux qui ouvrent plus tard ensuite (tri stable).
+    const upcoming = new Set(quizzes.filter((q) => isUpcoming(q)).map((q) => q._id.toString()));
+    summaries = summaries
+      .filter((q) => q.attemptsUsed < q.maxAttempts)
+      .sort((a, b) => Number(upcoming.has(a.id)) - Number(upcoming.has(b.id)));
+  }
   const start = skipFor(query);
   return paginate(summaries.slice(start, start + query.limit), summaries.length, query);
 }
@@ -198,6 +250,8 @@ export async function create(user: AuthUser, courseId: string, input: QuizDraftI
     durationMinutes: input.durationMinutes,
     maxAttempts: input.maxAttempts,
     questionCount: input.questions.length,
+    opensAt: input.opensAt,
+    closesAt: input.closesAt,
   });
   await replaceQuestions(quiz._id, input.questions);
   return toFullQuiz(quiz);
@@ -217,6 +271,8 @@ export async function update(user: AuthUser, quizId: string, input: QuizDraftInp
     durationMinutes: input.durationMinutes,
     maxAttempts: input.maxAttempts,
     questionCount: input.questions.length,
+    opensAt: input.opensAt,
+    closesAt: input.closesAt,
   });
   await quiz.save();
   await replaceQuestions(quiz._id, input.questions);
@@ -239,6 +295,11 @@ export async function publish(user: AuthUser, quizId: string) {
   );
   if (questions.length === 0) problems.push('Ajoute au moins une question');
   if (problems.length > 0) throw unprocessable(problems[0], { questions: problems }, 'QUIZ_INCOMPLETE');
+  // Publier un quiz qui serait aussitôt fermé n'a pas de sens.
+  if (quiz.closesAt && quiz.closesAt <= new Date()) {
+    const message = 'L’heure de fermeture est déjà passée';
+    throw unprocessable(message, { closesAt: [message] }, 'INVALID_SCHEDULE');
+  }
 
   // Mise à jour conditionnelle : deux publications simultanées → une seule réussit.
   const published = await Quiz.findOneAndUpdate(

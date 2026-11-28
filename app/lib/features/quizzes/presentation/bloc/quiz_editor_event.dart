@@ -34,12 +34,40 @@ final class EditorDurationChanged extends QuizEditorEvent {
   List<Object?> get props => [minutes];
 }
 
+/// Nombre de questions choisi par l'enseignant : ajoute des questions vides
+/// à la fin, ou retire les dernières.
+final class EditorQuestionCountChanged extends QuizEditorEvent {
+  const EditorQuestionCountChanged(this.count);
+  final int count;
+
+  @override
+  List<Object?> get props => [count];
+}
+
 final class EditorMaxAttemptsChanged extends QuizEditorEvent {
   const EditorMaxAttemptsChanged(this.attempts);
   final int attempts;
 
   @override
   List<Object?> get props => [attempts];
+}
+
+/// Heure d'ouverture ; null = dès la publication.
+final class EditorOpensAtChanged extends QuizEditorEvent {
+  const EditorOpensAtChanged(this.opensAt);
+  final DateTime? opensAt;
+
+  @override
+  List<Object?> get props => [opensAt];
+}
+
+/// Heure de fermeture ; null = fermeture manuelle par l'enseignant.
+final class EditorClosesAtChanged extends QuizEditorEvent {
+  const EditorClosesAtChanged(this.closesAt);
+  final DateTime? closesAt;
+
+  @override
+  List<Object?> get props => [closesAt];
 }
 
 final class EditorQuestionTextChanged extends QuizEditorEvent {

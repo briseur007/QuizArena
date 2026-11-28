@@ -19,6 +19,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthUserUpdated>((event, emit) {
       if (state.status == AuthStatus.authenticated) emit(AuthState.authenticated(event.user));
     });
+    on<AuthProfileRefreshRequested>(_onProfileRefresh);
     on<AuthLogoutRequested>(_onLogout);
     on<AuthSessionExpired>((event, emit) => emit(const AuthState.unauthenticated(sessionExpired: true)));
 
@@ -38,6 +39,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         emit(const AuthState.unauthenticated(offline: true));
       case Err():
         emit(const AuthState.unauthenticated());
+    }
+  }
+
+  /// Seul un succès met à jour le profil : hors ligne, on garde l'affichage actuel.
+  Future<void> _onProfileRefresh(AuthProfileRefreshRequested event, Emitter<AuthState> emit) async {
+    if (state.status != AuthStatus.authenticated) return;
+    final result = await _repository.currentUser();
+    if (result case Ok(:final value) when state.status == AuthStatus.authenticated) {
+      emit(AuthState.authenticated(value));
     }
   }
 

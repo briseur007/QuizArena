@@ -21,7 +21,8 @@ export const unauthorized = (message = 'Authentification requise', code = 'UNAUT
   new AppError(401, code, message);
 export const forbidden = (message = 'Action non autorisée', code = 'FORBIDDEN') => new AppError(403, code, message);
 export const notFound = (message = 'Ressource introuvable', code = 'NOT_FOUND') => new AppError(404, code, message);
-export const conflict = (message: string, code = 'CONFLICT') => new AppError(409, code, message);
+export const conflict = (message: string, code = 'CONFLICT', details?: unknown) =>
+  new AppError(409, code, message, details);
 export const unprocessable = (message: string, details?: unknown, code = 'VALIDATION_ERROR') =>
   new AppError(422, code, message, details);
 

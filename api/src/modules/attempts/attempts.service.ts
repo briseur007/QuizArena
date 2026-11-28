@@ -7,7 +7,7 @@ import { Course } from '../courses/course.model.js';
 import { findAccessibleCourse } from '../courses/courses.service.js';
 import { Question } from '../quizzes/question.model.js';
 import { Quiz } from '../quizzes/quiz.model.js';
-import { findVisibleQuiz } from '../quizzes/quizzes.service.js';
+import { findVisibleQuiz, isUpcoming } from '../quizzes/quizzes.service.js';
 import { Attempt, type AttemptDoc } from './attempt.model.js';
 import type { leaderboardQuery, submitBody } from './attempts.schemas.js';
 import { finalize, finalizeExpiredAttempts, isExpired, lastAnswers } from './grading.js';
@@ -39,11 +39,14 @@ async function toAttemptDto(attempt: AttemptDoc, quizTitle: string) {
 
 /**
  * Démarre une tentative, ou reprend celle en cours.
- * Règles : quiz ouvert, étudiant inscrit, tentatives restantes.
+ * Règles : quiz ouvert (et dans ses horaires), étudiant inscrit, tentatives restantes.
  */
 export async function start(user: AuthUser, quizId: string) {
-  const quiz = await findVisibleQuiz(quizId, user);
+  const quiz = await findVisibleQuiz(quizId, user); // ferme le quiz si son heure de fin est passée
   if (quiz.status !== 'open') throw conflict('Ce quiz est fermé', 'QUIZ_CLOSED');
+  if (isUpcoming(quiz)) {
+    throw conflict('Ce quiz n’est pas encore ouvert', 'QUIZ_NOT_OPEN_YET', { opensAt: quiz.opensAt!.toISOString() });
+  }
 
   const current = await Attempt.findOne({ quizId: quiz._id, studentId: user.id, status: 'in_progress' });
   if (current && !isExpired(current)) return { created: false, attempt: await toAttemptDto(current, quiz.title) };
@@ -62,7 +65,7 @@ export async function start(user: AuthUser, quizId: string) {
       studentId: user.id,
       attemptNumber: used + 1,
       startedAt,
-      expiresAt: new Date(startedAt.getTime() + quiz.durationMinutes * 60_000),
+      expiresAt: deadline(startedAt, quiz.durationMinutes, quiz.closesAt),
     });
     return { created: true, attempt: await toAttemptDto(attempt, quiz.title) };
   } catch (err) {
@@ -73,6 +76,16 @@ export async function start(user: AuthUser, quizId: string) {
     if (!winner) throw conflict('Tu as utilisé toutes tes tentatives pour ce quiz', 'NO_ATTEMPT_LEFT');
     return { created: false, attempt: await toAttemptDto(winner, quiz.title) };
   }
+}
+
+/**
+ * Fin de la tentative : début + durée, sans dépasser la fermeture du quiz.
+ * Un étudiant qui commence à 10 h 25 un quiz de 10 min fermant à 10 h 30
+ * dispose donc de 5 min : tout le monde a fini à l'heure de fermeture.
+ */
+export function deadline(startedAt: Date, durationMinutes: number, closesAt?: Date | null): Date {
+  const end = startedAt.getTime() + durationMinutes * 60_000;
+  return new Date(closesAt ? Math.min(end, closesAt.getTime()) : end);
 }
 
 /** Tentative de l'étudiant connecté, sinon 404 (on ne révèle pas celles des autres). */

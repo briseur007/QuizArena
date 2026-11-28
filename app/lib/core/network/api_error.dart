@@ -23,12 +23,17 @@ Failure mapDioError(DioException e) {
   final error = body is Map<String, dynamic> ? body['error'] : null;
   final message = error is Map<String, dynamic> ? error['message'] as String? : null;
   final code = error is Map<String, dynamic> ? error['code'] as String? : null;
+  final details = error is Map<String, dynamic> ? error['details'] : null;
 
   return switch (response.statusCode) {
     401 => const UnauthorizedFailure(),
     403 => message == null ? const ForbiddenFailure() : ForbiddenFailure(message),
     404 => message == null ? const NotFoundFailure() : NotFoundFailure(message),
-    409 => ConflictFailure(message ?? 'Conflit.', code: code),
+    409 => ConflictFailure(
+      message ?? 'Conflit.',
+      code: code,
+      details: details is Map<String, dynamic> ? details : const {},
+    ),
     422 => ValidationFailure(
       message ?? 'Données invalides.',
       fieldErrors: _fieldErrors(error is Map<String, dynamic> ? error['details'] : null),

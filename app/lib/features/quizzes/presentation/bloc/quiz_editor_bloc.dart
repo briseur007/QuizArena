@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../../core/error/failure.dart';
 import '../../../../core/error/result.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/quiz.dart';
 import '../../domain/entities/quiz_draft.dart';
 import '../../domain/repositories/quiz_repository.dart';
@@ -21,7 +22,14 @@ class QuizEditorBloc extends Bloc<QuizEditorEvent, QuizEditorState> {
     on<EditorStarted>(_onStarted);
     on<EditorTitleChanged>((e, emit) => _update(emit, state.draft.copyWith(title: e.title)));
     on<EditorDurationChanged>((e, emit) => _update(emit, state.draft.copyWith(durationMinutes: e.minutes)));
+    on<EditorQuestionCountChanged>(_onQuestionCountChanged);
     on<EditorMaxAttemptsChanged>((e, emit) => _update(emit, state.draft.copyWith(maxAttempts: e.attempts)));
+    on<EditorOpensAtChanged>(
+      (e, emit) => _update(emit, state.draft.withSchedule(opensAt: e.opensAt, closesAt: state.draft.closesAt)),
+    );
+    on<EditorClosesAtChanged>(
+      (e, emit) => _update(emit, state.draft.withSchedule(opensAt: state.draft.opensAt, closesAt: e.closesAt)),
+    );
     on<EditorQuestionTextChanged>((e, emit) => _updateQuestion(emit, state.current.copyWith(text: e.text)));
     on<EditorOptionChanged>((e, emit) => _updateQuestion(emit, state.current.withOption(e.index, e.text)));
     on<EditorCorrectOptionSelected>((e, emit) => _updateQuestion(emit, state.current.copyWith(correctIndex: e.index)));
@@ -35,7 +43,10 @@ class QuizEditorBloc extends Bloc<QuizEditorEvent, QuizEditorState> {
 
   final QuizRepository _repository;
 
+  /// Limites partagées avec le serveur (quizDraftBody).
   static const maxQuestions = 50;
+  static const minDuration = 1;
+  static const maxDuration = 180;
 
   Future<void> _onStarted(EditorStarted e, Emitter<QuizEditorState> emit) async {
     if (e.quizId == null) {
@@ -87,6 +98,22 @@ class QuizEditorBloc extends Bloc<QuizEditorEvent, QuizEditorState> {
     );
   }
 
+  void _onQuestionCountChanged(EditorQuestionCountChanged e, Emitter<QuizEditorState> emit) {
+    final count = e.count.clamp(1, maxQuestions);
+    final current = state.draft.questions;
+    if (count == current.length) return;
+    final questions = count > current.length
+        ? [...current, for (var i = current.length; i < count; i++) const QuestionDraft()]
+        : current.sublist(0, count);
+    emit(
+      state.copyWith(
+        draft: state.draft.copyWith(questions: questions),
+        currentIndex: state.currentIndex.clamp(0, count - 1),
+        dirty: true,
+      ),
+    );
+  }
+
   void _onQuestionRemoved(EditorQuestionRemoved e, Emitter<QuizEditorState> emit) {
     if (state.draft.questions.length <= 1) return;
     final questions = [...state.draft.questions]..removeAt(state.currentIndex);
@@ -120,7 +147,9 @@ class QuizEditorBloc extends Bloc<QuizEditorEvent, QuizEditorState> {
           state.copyWith(
             status: EditorStatus.published,
             draft: saved.copyWith(status: QuizStatus.open),
-            message: 'Quiz publié : les étudiants du cours peuvent le passer.',
+            message: saved.opensAt != null && saved.opensAt!.isAfter(DateTime.now())
+                ? 'Quiz programmé : il ouvrira ${Fmt.dateTime(saved.opensAt!)}.'
+                : 'Quiz publié : les étudiants du cours peuvent le passer.',
           ),
         );
       case Err(:final failure):
@@ -130,6 +159,8 @@ class QuizEditorBloc extends Bloc<QuizEditorEvent, QuizEditorState> {
 
   /// Valide puis enregistre ; renvoie le brouillon enregistré ou `null`.
   Future<QuizDraft?> _save(Emitter<QuizEditorState> emit, {required bool forPublish}) async {
+    // Le nombre de questions est celui choisi par l'enseignant : un brouillon
+    // garde ses questions encore vides, la publication les exige toutes.
     final error = validate(state.draft, forPublish: forPublish);
     if (error != null) {
       emit(state.copyWith(message: error.message, currentIndex: error.questionIndex, showErrors: true));
@@ -143,7 +174,8 @@ class QuizEditorBloc extends Bloc<QuizEditorEvent, QuizEditorState> {
         emit(
           state.copyWith(
             status: EditorStatus.ready,
-            draft: value,
+            // Quiz sans question : l'éditeur garde une question vide à remplir.
+            draft: value.questions.isEmpty ? value.copyWith(questions: const [QuestionDraft()]) : value,
             dirty: false,
             message: forPublish ? null : 'Brouillon enregistré.',
           ),
@@ -159,12 +191,30 @@ class QuizEditorBloc extends Bloc<QuizEditorEvent, QuizEditorState> {
 
   /// Règles locales (le serveur revalide tout). Un brouillon peut être
   /// incomplet ; un quiz publié doit avoir toutes ses questions complètes.
-  static EditorValidationError? validate(QuizDraft draft, {required bool forPublish}) {
+  static EditorValidationError? validate(QuizDraft draft, {required bool forPublish, DateTime? now}) {
     if (draft.title.trim().length < 3) {
       return const EditorValidationError('Donne un titre au quiz (3 caractères minimum).');
     }
+    if (draft.durationMinutes < minDuration || draft.durationMinutes > maxDuration) {
+      return const EditorValidationError('La durée doit être comprise entre $minDuration et $maxDuration minutes.');
+    }
+    final (opensAt, closesAt) = (draft.opensAt, draft.closesAt);
+    if (opensAt != null && closesAt != null && !closesAt.isAfter(opensAt)) {
+      return const EditorValidationError('L’heure de fermeture doit être après l’heure d’ouverture.');
+    }
     if (!forPublish) return null;
+    if (closesAt != null && !closesAt.isAfter(now ?? DateTime.now())) {
+      return const EditorValidationError('L’heure de fermeture est déjà passée : change-la ou retire-la.');
+    }
+    final count = draft.questions.length;
     for (final (i, q) in draft.questions.indexed) {
+      if (q.isBlank) {
+        return EditorValidationError(
+          'Question ${i + 1} pas encore écrite : tu as prévu ${Fmt.plural(count, 'question')}. '
+          'Écris-la ou réduis le nombre de questions.',
+          questionIndex: i,
+        );
+      }
       if (!q.isComplete) {
         return EditorValidationError(
           'Question ${i + 1} incomplète : énoncé, 4 réponses et la bonne réponse.',

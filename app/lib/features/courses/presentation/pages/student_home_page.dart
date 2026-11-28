@@ -16,6 +16,7 @@ import '../../../attempts/domain/entities/attempt_result.dart';
 import '../../../attempts/presentation/bloc/latest_result_cubit.dart';
 import '../../../attempts/presentation/widgets/start_quiz.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/widgets/logout_button.dart';
 import '../../../quizzes/presentation/bloc/quiz_list_cubit.dart';
 import '../../../quizzes/presentation/widgets/featured_quiz_card.dart';
 import '../bloc/courses_bloc.dart';
@@ -92,6 +93,8 @@ class _StudentHomeViewState extends State<StudentHomeView> {
                 ),
                 const SizedBox(width: 8),
                 Tag('Niveau ${user.level}', padding: 9, radius: 10),
+                const SizedBox(width: 6),
+                const LogoutButton(),
               ],
             ),
 

@@ -20,6 +20,7 @@ class CoursesBloc extends Bloc<CoursesEvent, CoursesState> {
     on<CoursesRequested>(_onRequested, transformer: droppable());
     on<CourseJoinRequested>(_onJoin, transformer: droppable());
     on<CourseCreateRequested>(_onCreate, transformer: droppable());
+    on<CourseCodeRegenerateRequested>(_onRegenerateCode, transformer: droppable());
     on<CourseActionAcknowledged>((e, emit) => emit(state.copyWith(action: ActionStatus.idle)));
   }
 
@@ -90,6 +91,23 @@ class CoursesBloc extends Bloc<CoursesEvent, CoursesState> {
             courses: [value, ...state.courses],
             action: ActionStatus.success,
             message: 'Cours créé. Code d’invitation : ${value.code ?? '—'}',
+          ),
+        );
+      case Err(:final failure):
+        emit(state.copyWith(action: ActionStatus.failure, message: failure.message));
+    }
+  }
+
+  Future<void> _onRegenerateCode(CourseCodeRegenerateRequested event, Emitter<CoursesState> emit) async {
+    emit(state.copyWith(action: ActionStatus.inProgress));
+    final result = await _repository.regenerateCode(event.courseId);
+    switch (result) {
+      case Ok(:final value):
+        emit(
+          state.copyWith(
+            courses: [for (final c in state.courses) c.id == value.id ? value : c],
+            action: ActionStatus.success,
+            message: 'Nouveau code : ${value.code ?? '—'}. L’ancien code et l’ancien lien ne marchent plus.',
           ),
         );
       case Err(:final failure):

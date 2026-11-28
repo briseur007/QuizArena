@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/router/pending_invite.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text.dart';
 import '../../../../core/widgets/app_icon.dart';
@@ -91,6 +92,49 @@ class PasswordVisibilityButton extends StatelessWidget {
       onPressed: onPressed,
       tooltip: obscured ? 'Afficher le mot de passe' : 'Masquer le mot de passe',
       icon: AppIcon(AppIcons.eye, size: 20, color: obscured ? AppColors.muted : AppColors.primary),
+    );
+  }
+}
+
+/// Lien d'invitation ouvert avant la connexion : rappelle à l'étudiant
+/// qu'il rejoindra le cours dès qu'il sera connecté. La croix annule.
+class InviteBanner extends StatelessWidget {
+  const InviteBanner({super.key, required this.invite});
+
+  final PendingInvite invite;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<String?>(
+      valueListenable: invite,
+      builder: (context, code, _) {
+        if (code == null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+            decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(12)),
+            child: Row(
+              children: [
+                const AppIcon(AppIcons.book, size: 20, color: AppColors.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Invitation au cours $code : connecte-toi en tant qu’étudiant (ou crée ton compte) '
+                    'et tu rejoindras le cours automatiquement.',
+                    style: AppText.medium(11, color: AppColors.primary),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Ignorer l’invitation',
+                  onPressed: invite.clear,
+                  icon: const AppIcon(AppIcons.close, size: 16, color: AppColors.primary),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

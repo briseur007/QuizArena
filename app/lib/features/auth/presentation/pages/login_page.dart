@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/di/injector.dart';
+import '../../../../core/router/pending_invite.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text.dart';
@@ -21,12 +22,18 @@ class LoginPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(create: (_) => getIt<LoginCubit>(), child: const LoginView());
+    return BlocProvider(
+      create: (_) => getIt<LoginCubit>(),
+      child: LoginView(invite: getIt<PendingInvite>()),
+    );
   }
 }
 
 class LoginView extends StatefulWidget {
-  const LoginView({super.key});
+  const LoginView({super.key, this.invite});
+
+  /// Lien d'invitation en attente (bandeau au-dessus du formulaire).
+  final PendingInvite? invite;
 
   @override
   State<LoginView> createState() => _LoginViewState();
@@ -82,6 +89,7 @@ class _LoginViewState extends State<LoginView> {
                           onChanged: context.read<LoginCubit>().roleChanged,
                         ),
                         const SizedBox(height: 19),
+                        if (widget.invite case final invite?) InviteBanner(invite: invite),
                         if (sessionExpired && state.message == null) ...[
                           const FormErrorBanner('Ta session a expiré. Reconnecte-toi.'),
                           const SizedBox(height: 14),

@@ -19,6 +19,8 @@ class PublishedQuizCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isOpen = quiz.status == QuizStatus.open;
+    final upcoming = quiz.isUpcoming();
+    final schedule = isOpen ? Fmt.schedule(quiz.opensAt, quiz.closesAt) : null;
     return SurfaceCard(
       onTap: onTap,
       padding: const EdgeInsets.all(16),
@@ -27,7 +29,9 @@ class PublishedQuizCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              isOpen
+              upcoming
+                  ? const Tag.warning('PROGRAMMÉ')
+                  : isOpen
                   ? Tag.success(quiz.status.label)
                   : Tag(quiz.status.label, background: AppColors.segment, foreground: AppColors.muted),
               const SizedBox(width: 8),
@@ -46,6 +50,10 @@ class PublishedQuizCard extends StatelessWidget {
             const SizedBox(height: 2),
           ],
           Text(quiz.title, style: AppText.bold(19)),
+          if (schedule != null) ...[
+            const SizedBox(height: 4),
+            Text(schedule, style: AppText.medium(11, color: AppColors.primary)),
+          ],
           const SizedBox(height: 12),
           Row(
             children: [

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/di/injector.dart';
 import 'core/router/app_router.dart';
+import 'core/router/pending_invite.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
@@ -20,7 +21,7 @@ class QuizArenaApp extends StatefulWidget {
 
 class _QuizArenaAppState extends State<QuizArenaApp> {
   late final AuthBloc _authBloc = getIt<AuthBloc>()..add(const AuthCheckRequested());
-  late final GoRouter _router = createRouter(_authBloc);
+  late final GoRouter _router = createRouter(_authBloc, getIt<PendingInvite>());
 
   @override
   void dispose() {
@@ -37,6 +38,10 @@ class _QuizArenaAppState extends State<QuizArenaApp> {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
         routerConfig: _router,
+        // Textes Material en français : sélecteurs de date et d'heure, menus.
+        locale: const Locale('fr'),
+        supportedLocales: const [Locale('fr')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         // Écran large (web, ordinateur) : l'app garde une largeur de téléphone,
         // centrée, comme dans la maquette (390 px). Sans effet sur mobile.
         builder: (context, child) => ColoredBox(
@@ -44,7 +49,19 @@ class _QuizArenaAppState extends State<QuizArenaApp> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: maxContentWidth),
-              child: child,
+              // Les boîtes de dialogue (sélecteurs de date et d'heure…) se
+              // dimensionnent d'après MediaQuery : on leur donne la largeur
+              // réelle de l'app, sinon une fenêtre large les passe en mode
+              // paysage et elles débordent à droite.
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final media = MediaQuery.of(context);
+                  return MediaQuery(
+                    data: media.copyWith(size: Size(constraints.maxWidth, media.size.height)),
+                    child: child!,
+                  );
+                },
+              ),
             ),
           ),
         ),

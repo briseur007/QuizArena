@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/tag.dart';
 import '../../domain/entities/quiz.dart';
@@ -16,6 +17,8 @@ class FeaturedQuizCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final upcoming = quiz.isUpcoming();
+    final schedule = Fmt.schedule(quiz.opensAt, quiz.closesAt);
     final course = [quiz.courseName, if (quiz.courseLevel.isNotEmpty) quiz.courseLevel].join(' · ').toUpperCase();
     return Container(
       padding: const EdgeInsets.all(20),
@@ -25,7 +28,7 @@ class FeaturedQuizCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Tag.onPrimary('À FAIRE'),
+              Tag.onPrimary(upcoming ? 'À VENIR' : 'À FAIRE'),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -49,10 +52,20 @@ class FeaturedQuizCard extends StatelessWidget {
             ].join('  ·  '),
             style: AppText.regular(12, color: Colors.white),
           ),
+          if (schedule != null) ...[
+            const SizedBox(height: 4),
+            Text(schedule, style: AppText.semibold(12, color: Colors.white)),
+          ],
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            child: PrimaryButton(label: 'Commencer le quiz', inverted: true, onPressed: onStart),
+            // Avant l'ouverture, le bouton est désactivé (le serveur refuserait).
+            child: PrimaryButton(
+              label: upcoming ? 'Pas encore ouvert' : 'Commencer le quiz',
+              inverted: true,
+              trailingIcon: upcoming ? null : AppIcons.arrow,
+              onPressed: upcoming ? null : onStart,
+            ),
           ),
         ],
       ),

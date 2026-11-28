@@ -8,6 +8,9 @@ abstract final class UserModel {
     email: json['email'] as String,
     role: json['role'] == 'teacher' ? UserRole.teacher : UserRole.student,
     level: (json['level'] as num?)?.toInt() ?? 1,
+    points: (json['points'] as num?)?.toInt() ?? 0,
+    levelPoints: (json['levelPoints'] as num?)?.toInt() ?? 0,
+    nextLevelPoints: (json['nextLevelPoints'] as num?)?.toInt() ?? 20,
   );
 
   static Map<String, dynamic> toJson(User user) => {
@@ -16,6 +19,9 @@ abstract final class UserModel {
     'email': user.email,
     'role': roleToJson(user.role),
     'level': user.level,
+    'points': user.points,
+    'levelPoints': user.levelPoints,
+    'nextLevelPoints': user.nextLevelPoints,
   };
 
   static String roleToJson(UserRole role) => role == UserRole.teacher ? 'teacher' : 'student';

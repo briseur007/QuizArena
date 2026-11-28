@@ -20,6 +20,10 @@ class QuestionDraft extends Equatable {
   /// Explication affichée à l'étudiant après la remise.
   final String explanation;
 
+  /// Ajoutée mais jamais remplie : ni énoncé, ni réponse, ni explication.
+  /// Une telle question est ignorée (aperçu, enregistrement, publication).
+  bool get isBlank => text.trim().isEmpty && options.every((o) => o.trim().isEmpty) && explanation.trim().isEmpty;
+
   bool get isComplete => text.trim().isNotEmpty && options.every((o) => o.trim().isNotEmpty) && correctIndex != null;
 
   QuestionDraft copyWith({String? text, List<String>? options, int? correctIndex, String? explanation}) =>
@@ -47,6 +51,8 @@ class QuizDraft extends Equatable {
     this.maxAttempts = 1,
     this.questions = const [QuestionDraft()],
     this.status = QuizStatus.draft,
+    this.opensAt,
+    this.closesAt,
   });
 
   final String? id;
@@ -57,7 +63,14 @@ class QuizDraft extends Equatable {
   final List<QuestionDraft> questions;
   final QuizStatus status;
 
+  /// Horaires d'ouverture : null = dès la publication / fermeture manuelle.
+  final DateTime? opensAt;
+  final DateTime? closesAt;
+
   bool get isNew => id == null;
+
+  /// Questions réellement écrites : les questions vides ne comptent pas.
+  List<QuestionDraft> get filledQuestions => questions.where((q) => !q.isBlank).toList();
 
   QuizDraft copyWith({
     String? id,
@@ -74,8 +87,23 @@ class QuizDraft extends Equatable {
     maxAttempts: maxAttempts ?? this.maxAttempts,
     questions: questions ?? this.questions,
     status: status ?? this.status,
+    opensAt: opensAt,
+    closesAt: closesAt,
+  );
+
+  /// Change les horaires ; null retire l'horaire correspondant.
+  QuizDraft withSchedule({required DateTime? opensAt, required DateTime? closesAt}) => QuizDraft(
+    id: id,
+    courseId: courseId,
+    title: title,
+    durationMinutes: durationMinutes,
+    maxAttempts: maxAttempts,
+    questions: questions,
+    status: status,
+    opensAt: opensAt,
+    closesAt: closesAt,
   );
 
   @override
-  List<Object?> get props => [id, courseId, title, durationMinutes, maxAttempts, questions, status];
+  List<Object?> get props => [id, courseId, title, durationMinutes, maxAttempts, questions, status, opensAt, closesAt];
 }

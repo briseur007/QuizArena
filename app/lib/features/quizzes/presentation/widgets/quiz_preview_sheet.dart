@@ -36,6 +36,8 @@ class _QuizPreview extends StatelessWidget {
     return BlocBuilder<QuizEditorBloc, QuizEditorState>(
       builder: (context, state) {
         final draft = state.draft;
+        final questions = draft.questions;
+        final written = draft.filledQuestions.length;
         return DraggableScrollableSheet(
           expand: false,
           initialChildSize: 0.85,
@@ -50,62 +52,90 @@ class _QuizPreview extends StatelessWidget {
                     Text(draft.title.isEmpty ? 'Sans titre' : draft.title, style: AppText.bold(22)),
                     const SizedBox(height: 4),
                     Text(
-                      '${Fmt.plural(draft.questions.length, 'question')} · ${draft.durationMinutes} min · '
+                      '${Fmt.plural(questions.length, 'question')} · ${draft.durationMinutes} min · '
                       '${Fmt.plural(draft.maxAttempts, 'tentative')}',
                       style: AppText.regular(12, color: AppColors.muted),
                     ),
+                    if (written < questions.length) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        '$written sur ${questions.length} écrites',
+                        style: AppText.medium(12, color: AppColors.warning),
+                      ),
+                    ],
+                    if (Fmt.schedule(draft.opensAt, draft.closesAt) case final schedule?) ...[
+                      const SizedBox(height: 2),
+                      Text(schedule, style: AppText.medium(12, color: AppColors.primary)),
+                    ],
                     const SizedBox(height: 16),
-                    for (final (i, q) in draft.questions.indexed) ...[
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Tag(Fmt.twoDigits(i + 1)),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    q.text.isEmpty ? '(énoncé manquant)' : q.text,
-                                    style: AppText.semibold(13),
+                    for (final (i, q) in questions.indexed) ...[
+                      // Question prévue mais pas encore écrite : une ligne compacte.
+                      if (q.isBlank)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
+                          child: Row(
+                            children: [
+                              Tag(Fmt.twoDigits(i + 1)),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text('Pas encore écrite', style: AppText.medium(13, color: AppColors.muted)),
+                              ),
+                              const Tag.warning('À ÉCRIRE'),
+                            ],
+                          ),
+                        )
+                      else
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Tag(Fmt.twoDigits(i + 1)),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      q.text.isEmpty ? '(énoncé manquant)' : q.text,
+                                      style: AppText.semibold(13),
+                                    ),
                                   ),
-                                ),
-                                if (!q.isComplete) const Tag.warning('INCOMPLÈTE'),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            for (final (j, option) in q.options.indexed)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 20,
-                                      child: q.correctIndex == j
-                                          ? const AppIcon(AppIcons.check, size: 15, color: AppColors.success)
-                                          : null,
-                                    ),
-                                    Text(
-                                      '${String.fromCharCode(65 + j)}. ',
-                                      style: AppText.bold(12, color: AppColors.muted),
-                                    ),
-                                    Expanded(
-                                      child: Text(
-                                        option.isEmpty ? '—' : option,
-                                        style: AppText.medium(
-                                          12,
-                                          color: q.correctIndex == j ? AppColors.success : AppColors.ink,
+                                  if (!q.isComplete) const Tag.warning('INCOMPLÈTE'),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              for (final (j, option) in q.options.indexed)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Row(
+                                    children: [
+                                      SizedBox(
+                                        width: 20,
+                                        child: q.correctIndex == j
+                                            ? const AppIcon(AppIcons.check, size: 15, color: AppColors.success)
+                                            : null,
+                                      ),
+                                      Text(
+                                        '${String.fromCharCode(65 + j)}. ',
+                                        style: AppText.bold(12, color: AppColors.muted),
+                                      ),
+                                      Expanded(
+                                        child: Text(
+                                          option.isEmpty ? '—' : option,
+                                          style: AppText.medium(
+                                            12,
+                                            color: q.correctIndex == j ? AppColors.success : AppColors.ink,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
                       const SizedBox(height: 12),
                     ],
                   ],
