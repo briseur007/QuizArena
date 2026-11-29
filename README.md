@@ -10,6 +10,8 @@ Projet *Advanced Mobile Development — Year 3*. Stack : **Flutter + BLoC** (app
 |---|---|
 | OUEDRAOGO Akram Mu'min | Chef de projet · API · App · Qualité · Déploiement |
 | N'ZOMBIE Rodrigue | Idées pour le design de l'app · testeur de l'APK |
+| KAFANDO Arsène | Quality lead · tests et vérification des versions |
+| ILBOUDOU John | Product / UX lead, avec Rodrigue N'ZOMBIE |
 
 L'application a aussi été développée avec l'aide d'un assistant de code IA (voir [Utilisation de l'IA](#utilisation-de-lia)).
 
