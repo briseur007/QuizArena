@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="760" height="400" fill="#fff"/>
+  <style>
+    .box{fill:#fff;stroke:#6544d8;stroke-width:1.4}
+    .head{fill:#6544d8}
+    .h{font-size:12px;font-weight:700;fill:#fff}
+    .f{font-size:10px;fill:#242035}
+    .m{font-size:9.5px;fill:#6b6680}
+    .rel{stroke:#8a85a0;stroke-width:1.4;fill:none}
+    .lbl{font-size:9.5px;fill:#6544d8}
+  </style>
+
+  <!-- users -->
+  <rect class="box" x="20" y="20" width="170" height="104" rx="8"/>
+  <rect class="head" x="20" y="20" width="170" height="22" rx="8"/><rect class="head" x="20" y="34" width="170" height="8"/>
+  <text class="h" x="30" y="36">users</text>
+  <text class="f" x="30" y="58">name, email (unique)</text>
+  <text class="f" x="30" y="73">passwordHash (select:false)</text>
+  <text class="f" x="30" y="88">role : student | teacher</text>
+  <text class="m" x="30" y="110">Argon2id</text>
+
+  <!-- sessions -->
+  <rect class="box" x="20" y="170" width="170" height="90" rx="8"/>
+  <rect class="head" x="20" y="170" width="170" height="22" rx="8"/><rect class="head" x="20" y="184" width="170" height="8"/>
+  <text class="h" x="30" y="186">sessions</text>
+  <text class="f" x="30" y="208">userId → users</text>
+  <text class="f" x="30" y="223">tokenHash (SHA-256)</text>
+  <text class="f" x="30" y="238">expiresAt</text>
+  <text class="m" x="30" y="252">index TTL : purge automatique</text>
+
+  <!-- courses -->
+  <rect class="box" x="290" y="20" width="180" height="104" rx="8"/>
+  <rect class="head" x="290" y="20" width="180" height="22" rx="8"/><rect class="head" x="290" y="34" width="180" height="8"/>
+  <text class="h" x="300" y="36">courses</text>
+  <text class="f" x="300" y="58">name, level</text>
+  <text class="f" x="300" y="73">teacherId → users (index)</text>
+  <text class="f" x="300" y="88">code (unique, MAJUSCULES)</text>
+  <text class="m" x="300" y="110">code régénérable</text>
+
+  <!-- enrollments -->
+  <rect class="box" x="290" y="170" width="180" height="90" rx="8"/>
+  <rect class="head" x="290" y="170" width="180" height="22" rx="8"/><rect class="head" x="290" y="184" width="180" height="8"/>
+  <text class="h" x="300" y="186">enrollments</text>
+  <text class="f" x="300" y="208">courseId → courses</text>
+  <text class="f" x="300" y="223">studentId → users (index)</text>
+  <text class="m" x="300" y="245">unique (courseId, studentId)</text>
+
+  <!-- quizzes -->
+  <rect class="box" x="570" y="20" width="172" height="150" rx="8"/>
+  <rect class="head" x="570" y="20" width="172" height="22" rx="8"/><rect class="head" x="570" y="34" width="172" height="8"/>
+  <text class="h" x="580" y="36">quizzes</text>
+  <text class="f" x="580" y="58">courseId, teacherId</text>
+  <text class="f" x="580" y="73">title, durationMinutes (1–180)</text>
+  <text class="f" x="580" y="88">maxAttempts (1–10)</text>
+  <text class="f" x="580" y="103">status : draft | open | closed</text>
+  <text class="f" x="580" y="118">opensAt, closesAt</text>
+  <text class="f" x="580" y="133">publishedAt, closedAt</text>
+  <text class="m" x="580" y="156">3 index composés</text>
+
+  <!-- questions -->
+  <rect class="box" x="570" y="220" width="172" height="104" rx="8"/>
+  <rect class="head" x="570" y="220" width="172" height="22" rx="8"/><rect class="head" x="570" y="234" width="172" height="8"/>
+  <text class="h" x="580" y="236">questions</text>
+  <text class="f" x="580" y="258">quizId, order</text>
+  <text class="f" x="580" y="273">text, options[4]</text>
+  <text class="f" x="580" y="288">correctIndex, explanation</text>
+  <text class="m" x="580" y="310">projection sans correctIndex</text>
+
+  <!-- attempts -->
+  <rect class="box" x="290" y="290" width="200" height="104" rx="8"/>
+  <rect class="head" x="290" y="290" width="200" height="22" rx="8"/><rect class="head" x="290" y="304" width="200" height="8"/>
+  <text class="h" x="300" y="306">attempts</text>
+  <text class="f" x="300" y="328">quizId, courseId, studentId</text>
+  <text class="f" x="300" y="343">status, startedAt, expiresAt</text>
+  <text class="f" x="300" y="358">answers[] (imbriquées)</text>
+  <text class="f" x="300" y="373">score, total, durationSeconds</text>
+  <text class="m" x="300" y="387">unique partiel : 1 en cours / étudiant</text>
+
+  <!-- relations -->
+  <path class="rel" d="M105 124 V170"/><text class="lbl" x="110" y="152">1 — n</text>
+  <path class="rel" d="M190 60 H290"/><text class="lbl" x="200" y="54">enseigne 1 — n</text>
+  <path class="rel" d="M190 100 C240 100 240 215 290 215"/><text class="lbl" x="205" y="168">s'inscrit</text>
+  <path class="rel" d="M380 124 V170"/><text class="lbl" x="386" y="152">1 — n</text>
+  <path class="rel" d="M470 60 H570"/><text class="lbl" x="490" y="54">contient 1 — n</text>
+  <path class="rel" d="M656 170 V220"/><text class="lbl" x="662" y="200">1 — n (≤ 50)</text>
+  <path class="rel" d="M600 170 C600 250 540 330 490 330"/><text class="lbl" x="520" y="268">1 — n</text>
+  <path class="rel" d="M20 110 H8 V352 H290"/><text class="lbl" x="150" y="346">passe 1 — n</text>
+</svg>

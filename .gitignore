@@ -12,3 +12,4 @@ api/coverage/
 .DS_Store
 Thumbs.db
 .idea/
+docs/src/out/

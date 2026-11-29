@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>QuizArena — Document de conception</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* Document de conception : 6 à 10 pages demandées, mise en page resserrée. */
+  body { font-size: 9.8pt; line-height: 1.42; }
+  section { break-before: auto; margin-top: 14pt; }
+  section.page { break-before: page; margin-top: 0; }
+  table { font-size: 8.4pt; }
+  th, td { padding: 2.4pt 4pt; }
+  table.endpoints { font-size: 7.4pt; }
+  table.endpoints td, table.endpoints th { padding: 1.8pt 3pt; }
+  figure img { max-height: 92mm; }
+  .grid.four .shot img { max-height: 78mm; width: auto; max-width: 100%; }
+  h3 { margin: 9pt 0 3pt; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="brand"><div class="logo">Q</div><div><strong style="font-size:16pt">QuizArena</strong><br><span class="muted">Quiz en classe · sujet T17</span></div></div>
+  <div class="title">
+    <h1>Document de conception</h1>
+    <div class="band"></div>
+    <p>Les enseignants créent des quiz chronométrés ; les étudiants rejoignent un cours avec un code,
+      répondent une fois et obtiennent leur note instantanément, corrigée par le serveur.</p>
+  </div>
+  <table>
+    <tr><td>Cours</td><td>Advanced Mobile Development — Year 3 (Dr Lebian Wilfried Nikiema)</td></tr>
+    <tr><td>Jalon</td><td>M1 — Conception (mis à jour à la livraison M4)</td></tr>
+    <tr><td>Équipe</td><td><!--TEAM--></td></tr>
+    <tr><td>Dépôt</td><td><a href="https://github.com/briseur007/QuizArena">github.com/briseur007/QuizArena</a></td></tr>
+    <tr><td>Stack</td><td>Flutter + BLoC (app) · Node.js 24 + Express 5 + MongoDB (API)</td></tr>
+  </table>
+</div>
+
+<section class="page">
+  <h2>1. Produit</h2>
+  <h3>Problème</h3>
+  <p>En classe, l'enseignant veut vérifier en quelques minutes si une notion est comprise. Les quiz sur papier
+    demandent une correction manuelle, et les outils en ligne génériques ne garantissent ni l'équité
+    (temps limité, une seule tentative) ni la confidentialité des bonnes réponses. QuizArena donne une note
+    immédiate, calculée par le serveur, et des statistiques par question pour cibler les révisions.</p>
+  <h3>Acteurs</h3>
+  <ul>
+    <li><strong>Enseignant</strong> : crée ses cours et ses quiz (QCM à 4 choix, minuteur, horaires), invite les
+      étudiants, publie puis ferme un quiz, consulte les résultats par question et par étudiant.</li>
+    <li><strong>Étudiant</strong> : rejoint un cours par code ou lien, passe les quiz ouverts, consulte sa note,
+      la correction détaillée et le classement ; progresse en niveaux.</li>
+  </ul>
+  <h3>Récits utilisateur (priorisés)</h3>
+  <table>
+    <tr><th style="width:5%">#</th><th>En tant que… je veux… afin de…</th><th style="width:11%">Priorité</th></tr>
+    <tr><td>1</td><td>En tant qu'<b>utilisateur</b>, je veux créer un compte et me connecter avec mon rôle, afin d'accéder à mon espace en sécurité.</td><td><span class="tag must">MUST</span></td></tr>
+    <tr><td>2</td><td>En tant qu'<b>enseignant</b>, je veux créer un cours et obtenir un code d'invitation, afin que mes étudiants le rejoignent.</td><td><span class="tag must">MUST</span></td></tr>
+    <tr><td>3</td><td>En tant qu'<b>étudiant</b>, je veux rejoindre un cours avec un code, afin d'accéder à ses quiz.</td><td><span class="tag must">MUST</span></td></tr>
+    <tr><td>4</td><td>En tant qu'<b>enseignant</b>, je veux écrire un QCM (questions, 4 réponses, bonne réponse, durée), afin d'évaluer ma classe.</td><td><span class="tag must">MUST</span></td></tr>
+    <tr><td>5</td><td>En tant qu'<b>enseignant</b>, je veux publier puis fermer un quiz, afin de contrôler la période de passage.</td><td><span class="tag must">MUST</span></td></tr>
+    <tr><td>6</td><td>En tant qu'<b>étudiant</b>, je veux passer un quiz chronométré une seule fois, afin d'être évalué équitablement.</td><td><span class="tag must">MUST</span></td></tr>
+    <tr><td>7</td><td>En tant qu'<b>enseignant</b>, je veux que les bonnes réponses ne quittent jamais le serveur avant la remise, afin d'empêcher la triche.</td><td><span class="tag must">MUST</span></td></tr>
+    <tr><td>8</td><td>En tant qu'<b>étudiant</b>, je veux ma note et la correction dès la remise, afin de comprendre mes erreurs.</td><td><span class="tag must">MUST</span></td></tr>
+    <tr><td>9</td><td>En tant qu'<b>enseignant</b>, je veux les résultats par question et par étudiant, afin de repérer les notions mal comprises.</td><td><span class="tag must">MUST</span></td></tr>
+    <tr><td>10</td><td>En tant qu'<b>étudiant</b>, je veux voir le classement du quiz et du cours, afin de me situer.</td><td><span class="tag must">MUST</span></td></tr>
+    <tr><td>11</td><td>En tant qu'<b>enseignant</b>, je veux suivre les remises en direct pendant le quiz, afin de savoir quand tout le monde a fini.</td><td><span class="tag must">MUST</span></td></tr>
+    <tr><td>12</td><td>En tant qu'<b>enseignant</b>, je veux programmer une heure d'ouverture et de fermeture, afin de préparer le quiz à l'avance.</td><td><span class="tag should">SHOULD</span></td></tr>
+    <tr><td>13</td><td>En tant qu'<b>étudiant</b>, je veux voir mes cours même hors ligne, afin de ne pas tomber sur un écran vide.</td><td><span class="tag should">SHOULD</span></td></tr>
+    <tr><td>14</td><td>En tant qu'<b>enseignant</b>, je veux partager un lien d'invitation et régénérer le code, afin de garder le cours fermé aux autres classes.</td><td><span class="tag should">SHOULD</span></td></tr>
+    <tr><td>15</td><td>En tant qu'<b>enseignant</b>, je veux autoriser plusieurs tentatives sur un quiz d'entraînement, afin de laisser les étudiants s'exercer.</td><td><span class="tag should">SHOULD</span></td></tr>
+    <tr><td>16</td><td>En tant qu'<b>enseignant</b>, je veux supprimer des quiz, afin de nettoyer un cours.</td><td><span class="tag should">SHOULD</span></td></tr>
+    <tr><td>17</td><td>En tant qu'<b>étudiant</b>, je veux gagner des niveaux avec mes points, afin d'être motivé à progresser.</td><td><span class="tag could">COULD</span></td></tr>
+    <tr><td>18</td><td>En tant qu'<b>utilisateur</b>, je veux un thème sombre, afin d'utiliser l'app le soir.</td><td><span class="tag could">COULD</span></td></tr>
+    <tr><td>19</td><td>En tant qu'<b>utilisateur</b>, je veux modifier mon nom, mon e-mail et mon mot de passe.</td><td><span class="tag could">COULD</span></td></tr>
+  </table>
+  <h3>Règles appliquées par le serveur</h3>
+  <ul>
+    <li>La bonne réponse (<code>correctIndex</code>) et l'explication ne sont jamais envoyées avant la remise.</li>
+    <li>Le minuteur est celui du serveur : <code>expiresAt</code> est fixé au démarrage ; une réponse arrivée après
+      (délai de grâce de 3 s) est refusée ; une remise tardive n'est corrigée qu'avec les réponses enregistrées à temps.</li>
+    <li>Une tentative par étudiant, sauf si l'enseignant autorise <code>maxAttempts &gt; 1</code> ; un index unique
+      partiel empêche deux tentatives en cours simultanées.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>2. Modèle de données</h2>
+  <figure><img src="diagrams/data-model.svg" alt="Collections MongoDB et relations"><figcaption>Figure 1 — Sept collections, dont quatre ressources du sujet (courses, quizzes, questions, attempts).</figcaption></figure>
+  <h3>Imbriquer ou référencer</h3>
+  <table>
+    <tr><th style="width:25%">Choix</th><th>Raison</th></tr>
+    <tr><td><b>questions</b> : collection à part (référence <code>quizId</code>)</td><td>On charge les questions avec une projection <em>sans</em> <code>correctIndex</code> pour l'étudiant ; impossible de renvoyer le quiz complet par erreur. Les questions s'éditent une à une.</td></tr>
+    <tr><td><b>enrollments</b> : collection à part</td><td>Nombre d'inscrits non borné ; requête fréquente « les cours d'un étudiant » ; l'index unique (courseId, studentId) empêche la double inscription.</td></tr>
+    <tr><td><b>answers</b> : imbriquées dans <b>attempts</b></td><td>Bornées par le nombre de questions (≤ 50), toujours lues avec la tentative, écrites avec un <code>$push</code> conditionnel atomique.</td></tr>
+    <tr><td><b>sessions</b> : une par refresh token</td><td>Seule l'empreinte SHA-256 est stockée ; un index TTL supprime les sessions expirées ; déconnexion = suppression.</td></tr>
+    <tr><td>Score dénormalisé dans <b>attempts</b></td><td>Calculé une fois à la correction ; classements et niveaux sont des agrégations sur ces champs, sans recalcul.</td></tr>
+  </table>
+  <h3>Index</h3>
+  <table>
+    <tr><th>Collection</th><th>Index</th><th>Requête servie</th></tr>
+    <tr><td>users</td><td><code>{email: 1}</code> unique</td><td>connexion, e-mail déjà pris (409)</td></tr>
+    <tr><td>courses</td><td><code>{code: 1}</code> unique · <code>{teacherId: 1}</code></td><td>rejoindre par code · « mes cours »</td></tr>
+    <tr><td>enrollments</td><td><code>{courseId: 1, studentId: 1}</code> unique · <code>{studentId: 1}</code></td><td>appartenance (autorisation) · cours de l'étudiant</td></tr>
+    <tr><td>quizzes</td><td><code>{courseId, status, createdAt: -1}</code> · <code>{teacherId, status, createdAt: -1}</code> · <code>{status, closesAt}</code></td><td>quiz d'un cours filtrés · « mes quiz » · fermeture automatique</td></tr>
+    <tr><td>questions</td><td><code>{quizId: 1, order: 1}</code></td><td>questions d'un quiz dans l'ordre</td></tr>
+    <tr><td>attempts</td><td><code>{quizId, studentId, attemptNumber}</code> unique · partiel <code>{quizId, studentId}</code> si <code>in_progress</code> · <code>{quizId, status, score: -1, durationSeconds: 1}</code> · <code>{courseId, status}</code> · <code>{studentId, status, submittedAt: -1}</code></td><td>une tentative en cours · classement du quiz · classement du cours · dernier résultat</td></tr>
+    <tr><td>sessions</td><td><code>{expiresAt: 1}</code> TTL · <code>{userId: 1}</code></td><td>purge · révocation des autres sessions</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>3. API</h2>
+  <p>Toutes les listes sont paginées (<code>?page=&amp;limit=</code>, 50 au plus) et renvoient <code>{items, page, limit, total}</code>.
+    Erreurs : <code>{error: {code, message, details?}}</code>. 401 non connecté, 403 mauvais rôle, 404 ressource absente
+    <em>ou d'un autre utilisateur</em>, 409 conflit métier avec un <code>code</code> précis, 422 validation (détails par champ), 429 trop d'essais.</p>
+  <!--ENDPOINTS-->
+  <h3>Règles d'autorisation</h3>
+  <ul>
+    <li><b>Rôle</b> (route) : <code>requireRole('teacher')</code> pour créer cours et quiz, publier, fermer, supprimer, voir un rapport ;
+      <code>requireRole('student')</code> pour rejoindre un cours et passer un quiz.</li>
+    <li><b>Objet</b> (service) : un enseignant ne voit que ses cours et ses quiz (<code>teacherId</code> dans la requête) ; un étudiant ne voit
+      que les quiz publiés des cours où il est inscrit et que ses propres tentatives. Sinon 404, pour ne pas révéler l'existence de la ressource.</li>
+    <li>Le résultat d'une tentative est lisible par son étudiant ou par l'enseignant propriétaire du quiz, jamais avant la remise.</li>
+    <li>Le flux temps réel <code>GET /quizzes/:id/live</code> applique les mêmes droits que le classement.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>4. Application</h2>
+  <h3>Écrans principaux</h3>
+  <p class="small muted">La maquette de référence a été dessinée dans Figma (écrans 01 à 08) ; ci-dessous, les écrans tels qu'implémentés.</p>
+  <div class="grid four">
+    <div class="shot"><img src="../screenshots/01-connexion.png"><span>01 · Connexion</span></div>
+    <div class="shot"><img src="../screenshots/02-accueil-etudiant.png"><span>02 · Accueil étudiant</span></div>
+    <div class="shot"><img src="../screenshots/03-quiz-en-cours.png"><span>03 · Quiz en cours</span></div>
+    <div class="shot"><img src="../screenshots/04-resultats.png"><span>04 · Résultats</span></div>
+    <div class="shot"><img src="../screenshots/05-classement.png"><span>05 · Classement</span></div>
+    <div class="shot"><img src="../screenshots/06-accueil-enseignant.png"><span>06 · Accueil enseignant</span></div>
+    <div class="shot"><img src="../screenshots/07-editeur.png"><span>07 · Éditeur de quiz</span></div>
+    <div class="shot"><img src="../screenshots/08-rapport-direct.png"><span>08 · Rapport en direct</span></div>
+  </div>
+  <h3>Navigation</h3>
+  <figure><img src="diagrams/navigation.svg" alt="Carte de navigation"><figcaption>Figure 2 — go_router : routes publiques, puis une coquille à trois onglets protégée par la garde d'authentification et de rôle.</figcaption></figure>
+</section>
+
+<section>
+  <h3 style="margin-top:0">Fonctionnalités et blocs</h3>
+  <table>
+    <tr><th>Feature</th><th>Bloc / Cubit</th><th>Rôle · transformer</th></tr>
+    <tr><td>auth</td><td>AuthBloc</td><td>Session globale (démarrage, connexion, déconnexion, session expirée) ; pilote la garde de navigation.</td></tr>
+    <tr><td>auth</td><td>LoginCubit · RegisterCubit · EditProfileCubit</td><td>Formulaires : validation locale, erreurs 422 affichées sous les champs.</td></tr>
+    <tr><td>courses</td><td>CoursesBloc</td><td>Cache puis réseau ; rejoindre, créer, nouveau code · <code>droppable</code> contre le double appui.</td></tr>
+    <tr><td>courses</td><td>JoinCourseCubit</td><td>Lien d'invitation <code>/join/:code</code> après connexion.</td></tr>
+    <tr><td>quizzes</td><td>QuizEditorBloc</td><td>Brouillon, questions, horaires, publication · <code>droppable</code> sur enregistrer / publier.</td></tr>
+    <tr><td>quizzes</td><td>QuizListCubit</td><td>Quiz du cours, sélection multiple et suppression.</td></tr>
+    <tr><td>quizzes</td><td>QuizReportCubit</td><td>Rapport (08), rechargé en direct par le flux SSE.</td></tr>
+    <tr><td>attempts</td><td>QuizPlayBloc</td><td>Passage du quiz : minuteur serveur, réponse optimiste avec rollback · <code>sequential</code> (réponses), <code>droppable</code> (remise).</td></tr>
+    <tr><td>attempts</td><td>ResultCubit · LeaderboardCubit · LatestResultCubit</td><td>Correction, classement quiz / cours (temps réel), dernier résultat.</td></tr>
+    <tr><td>core</td><td>ThemeCubit</td><td>Thème clair / sombre / automatique, mémorisé sur l'appareil.</td></tr>
+  </table>
+
+  <h2 style="margin-top:14pt">5. Architecture</h2>
+  <figure><img src="diagrams/system.svg" alt="Architecture du système"><figcaption>Figure 3 — Le système complet : app, API, base, et la chaîne GitHub (CI, releases, déploiement).</figcaption></figure>
+</section>
+
+<section>
+  <figure><img src="diagrams/app-layers.svg" alt="Couches de l'app pour une feature"><figcaption>Figure 4 — Couches de l'app pour la feature « attempts » : le domaine ne dépend ni de Flutter ni de Dio ; les échecs sont convertis une seule fois, à la frontière data.</figcaption></figure>
+  <p>Côté API, chaque module (<code>auth</code>, <code>courses</code>, <code>quizzes</code>, <code>attempts</code>, <code>live</code>) suit la même découpe :
+    <code>*.model.ts</code> (Mongoose et index), <code>*.schemas.ts</code> (Zod : corps, requêtes et paramètres validés, champs inconnus supprimés),
+    <code>*.service.ts</code> (règles métier et autorisation objet), <code>*.controller.ts</code> (HTTP). La configuration est validée au démarrage.</p>
+
+  <h2 style="margin-top:14pt">6. Plan</h2>
+  <h3>Qui fait quoi</h3>
+  <!--ROLES-->
+  <p class="small">Tableau des tâches : <!--BOARD--></p>
+  <h3>Jalons</h3>
+  <table>
+    <tr><th>Jalon</th><th>Contenu</th></tr>
+    <tr><td>M1 · Conception</td><td>Ce document, maquette Figma, dépôt et CI.</td></tr>
+    <tr><td>M2 · Squelette</td><td>Inscription, connexion, refresh, déconnexion de bout en bout ; liste des cours ; API déployée.</td></tr>
+    <tr><td>M3 · Fonctionnalités</td><td>Quiz, tentatives, correction, rapport, classement ; tests d'autorisation par ressource ; cache, optimiste, transformers.</td></tr>
+    <tr><td>M4 · Release</td><td>Temps réel (SSE), APK signé publié, données de démo en ligne, rapport, vidéo.</td></tr>
+  </table>
+  <h3>Risques</h3>
+  <table>
+    <tr><th>Risque</th><th>Parade</th></tr>
+    <tr><td>Triche : lire les bonnes réponses dans le trafic réseau</td><td>Projection sans <code>correctIndex</code> ; test d'intégration qui vérifie l'absence du champ au démarrage.</td></tr>
+    <tr><td>Horloge du téléphone modifiée pour gagner du temps</td><td>Heure de fin fixée et vérifiée par le serveur ; l'app n'affiche qu'un compte à rebours.</td></tr>
+    <tr><td>Réseau de la salle instable</td><td>Réponses enregistrées au fil de l'eau ; rollback visible ; cache des cours ; reconnexion automatique du flux temps réel.</td></tr>
+    <tr><td>Hébergement gratuit qui s'endort (Render)</td><td>Première requête lente annoncée dans le README ; ouvrir l'app quelques minutes avant la démo.</td></tr>
+    <tr><td>Secret publié dans Git</td><td><code>.env</code>, <code>.env.atlas</code>, clé de signature et <code>key.properties</code> ignorés ; secret JWT généré par Render.</td></tr>
+  </table>
+</section>
+
+</body>
+</html>

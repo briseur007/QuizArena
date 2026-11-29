@@ -1,0 +1,21 @@
+{
+  "_comment": "Modifier ce fichier puis lancer, depuis la racine du dépôt : node docs/src/build.mjs (régénère design.pdf, report.pdf, slides.pdf).",
+  "members": [
+    {
+      "name": "OUEDRAOGO Akram Mu'min",
+      "roles": "Chef de projet · API · App · Qualité · Déploiement",
+      "work": "Conception, API Node.js, app Flutter, tests et CI, déploiement Render / Atlas, APK",
+      "contribution": "Chef de projet, j'ai conçu et développé l'essentiel de QuizArena : le modèle de données et l'API (authentification avec rotation des jetons, cours et invitations, quiz et horaires, tentatives avec minuteur et correction côté serveur, classements, niveaux, temps réel par SSE), l'app Flutter d'après la maquette Figma (architecture en couches, blocs, navigation, mode sombre), les tests et la CI, le déploiement sur Render et MongoDB Atlas, et l'APK signé. Pull requests : #1 (API complète), #2 (profil, corrections), #3 (horaires, invitations, niveaux), #4 (déploiement), #5 (mode sombre), #6 (icône), #7 (suppression de quiz), puis le temps réel. J'ai utilisé un assistant de code (Claude Code) pour proposer du code, des tests et la documentation, que j'ai relus, testés sur émulateur et téléphone, et adaptés."
+    },
+    {
+      "name": "N'ZOMBIE Rodrigue",
+      "roles": "Design de l'app · tests de l'APK",
+      "work": "Idées d'amélioration du design, tests de l'APK sur téléphone",
+      "contribution": "J'ai proposé des idées pour améliorer le design de l'application (présentation des écrans, lisibilité, parcours de l'enseignant et de l'étudiant) et j'ai servi de testeur au lancement de l'APK : installation sur téléphone, essai des parcours étudiant et enseignant, et remontée des problèmes rencontrés au chef de projet."
+    }
+  ],
+  "board": "lien du tableau GitHub Projects à ajouter",
+  "apiTests": 95,
+  "appTests": 133,
+  "ai": "Assistant de code IA (Claude Code, Anthropic) : propositions de code, de tests et de documentation, relues, testées et adaptées par le chef de projet."
+}

@@ -8,14 +8,17 @@ Projet *Advanced Mobile Development — Year 3*. Stack : **Flutter + BLoC** (app
 
 | Membre | Rôle(s) |
 |---|---|
-| _à compléter_ | Team lead · API lead · … |
-| _à compléter_ | App lead · Quality lead · … |
+| OUEDRAOGO Akram Mu'min | Chef de projet · API · App · Qualité · Déploiement |
+| N'ZOMBIE Rodrigue | Idées pour le design de l'app · testeur de l'APK |
+
+L'application a aussi été développée avec l'aide d'un assistant de code IA (voir [Utilisation de l'IA](#utilisation-de-lia)).
 
 ## Liens
 
 - **Télécharger l'app Android** : [QuizArena.apk](https://github.com/briseur007/QuizArena/releases/latest/download/QuizArena.apk) · [page des versions](https://github.com/briseur007/QuizArena/releases)
 - **API en ligne** : https://quizarena-api-u7n3.onrender.com (contrôle : [`/health`](https://quizarena-api-u7n3.onrender.com/health))
 - Vidéo démo : _à venir_
+- **Documents** : [conception](docs/design.pdf) · [rapport final](docs/report.pdf) · [captures d'écran](docs/screenshots/)
 
 ## Installer l'app sur un téléphone
 
@@ -41,7 +44,7 @@ La première connexion peut prendre 30 à 60 secondes : le serveur gratuit de Re
 ```
 api/                 API Node.js (src/, test/, package.json, .env.example)
 app/                 App Flutter (lib/, test/, pubspec.yaml)
-docs/                design.pdf, report.pdf, slides.pdf, screenshots/
+docs/                design.pdf, report.pdf, screenshots/ (sources : docs/src, régénérer avec node docs/src/build.mjs)
 .github/workflows/   CI
 ```
 
@@ -146,6 +149,7 @@ Codes d'erreur : **401** non connecté, **403** mauvais rôle (ex. un étudiant 
 | POST | /quizzes/:id/publish | enseignant propriétaire | 200 `Quiz` | 404, 409, 422 `QUIZ_INCOMPLETE` / `INVALID_SCHEDULE` |
 | POST | /quizzes/:id/close | enseignant propriétaire | 200 `Quiz` (résultats définitifs) | 404, 409 |
 | GET | /quizzes/:id/report | enseignant propriétaire | 200 `{questions[], submissions[], average…}` | 403, 404 |
+| GET | /quizzes/:id/live | membre / propriétaire du cours | 200 flux `text/event-stream` : `ready`, `attempt_started`, `attempt_submitted`, `quiz_closed` | 401, 404 |
 | GET | /quizzes/:id/leaderboard | membre / propriétaire du cours | 200 `{title, participants, entries[]}` (score puis durée, `isMe`) | 404 |
 | POST | /quizzes/:id/attempts | étudiant inscrit | 201 tentative **sans les bonnes réponses**, `expiresAt`, `serverTime` · 200 si reprise | 403, 404, 409 `NO_ATTEMPT_LEFT` / `QUIZ_CLOSED` / `QUIZ_NOT_OPEN_YET` |
 | PUT | /attempts/:id/answers | étudiant propriétaire | 204 | 404, 409 `ATTEMPT_EXPIRED` / `ATTEMPT_SUBMITTED`, 422 |
@@ -156,6 +160,12 @@ Codes d'erreur : **401** non connecté, **403** mauvais rôle (ex. un étudiant 
 **Règles serveur T17** : la bonne réponse n'est jamais renvoyée avant la remise ; le minuteur est appliqué par le serveur (`expiresAt` fixé au démarrage, réponses refusées après, remise tardive corrigée avec les seules réponses enregistrées à temps) ; une tentative par étudiant sauf si `maxAttempts > 1`.
 
 **Horaires d'ouverture** (facultatifs, champs `opensAt` et `closesAt` du quiz, en ISO 8601) : avant `opensAt`, le quiz est visible mais ne peut pas démarrer (409 `QUIZ_NOT_OPEN_YET`, aucune question envoyée) ; à `closesAt`, il se ferme tout seul ; la fin d'une tentative ne dépasse jamais `closesAt`, donc tout le monde a fini à l'heure de fermeture. Sans horaires, le quiz est jouable de la publication à la fermeture manuelle.
+
+## Temps réel (fonctionnalité avancée)
+
+- Quand un étudiant commence ou remet un quiz, ou que l'enseignant le ferme, le **rapport de l'enseignant** et le **classement** se mettent à jour sur les autres téléphones, sans rafraîchir. Une pastille **EN DIRECT** s'affiche sur le rapport ; raccourci « En direct » sur l'accueil enseignant.
+- Technique : **Server-Sent Events** (`GET /quizzes/:id/live`). Les événements ne contiennent ni nom ni note : l'app recharge les routes habituelles, qui appliquent leurs propres règles. Battement toutes les 20 s, reconnexion automatique (1 s → 30 s), regroupement des rafales de remises.
+- Code : `api/src/modules/live/` (bus d'événements et route SSE), `app/lib/core/live/` (client, reconnexion). Sur la version web, rechargement toutes les 10 s.
 
 ## Thème clair et sombre
 
@@ -200,8 +210,8 @@ Créés par `npm run seed`. Mot de passe de tous les comptes : **`QuizArena2026!
 
 ## Tests
 
-- **API** : `npm test` dans `api/`, 90 tests (auth et profil, niveaux et points, suppression de quiz, cours et invitations, quiz, horaires d'ouverture, tentatives et minuteur, erreurs), sur une base MongoDB en mémoire.
-- **App** : `flutter test` dans `app/`, 119 tests (blocs avec bloc_test et mocktail, niveaux, thème clair et sombre, sélection et suppression de quiz, formulaires, éditeur de quiz et horaires, lien d'invitation et redirections, formats de date, erreurs réseau).
+- **API** : `npm test` dans `api/`, 95 tests (auth et profil, niveaux et points, suppression de quiz, temps réel SSE, cours et invitations, quiz, horaires d'ouverture, tentatives et minuteur, erreurs), sur une base MongoDB en mémoire.
+- **App** : `flutter test` dans `app/`, 133 tests (blocs avec bloc_test et mocktail, temps réel, niveaux, thème clair et sombre, sélection et suppression de quiz, formulaires, éditeur de quiz et horaires, lien d'invitation et redirections, formats de date, erreurs réseau).
 - La CI GitHub Actions lance les deux suites, `flutter analyze` et la vérification du format à chaque push et à chaque pull request.
 
 ## Déploiement (A14)
@@ -216,6 +226,16 @@ Créés par `npm run seed`. Mot de passe de tous les comptes : **`QuizArena2026!
 ## Limites connues
 
 - Le jeton d'accès reste valide jusqu'à son expiration (15 min) après une déconnexion ; seule la session (refresh token) est révoquée immédiatement.
-- Le mode quiz en direct (fonctionnalité avancée) n'est pas encore implémenté.
+- Temps réel : le bus d'événements est en mémoire, donc valable pour une seule instance de l'API (cas de l'offre gratuite de Render) ; le jeton n'est vérifié qu'à l'ouverture du flux.
 - Offre gratuite de Render : le serveur s'endort après 15 minutes d'inactivité (premier appel lent, 30 à 60 s).
 - Le lien d'invitation ouvre l'app sur le web ; sur Android, il affiche une page avec le code à saisir (l'ouverture directe de l'app via Android App Links n'est pas configurée).
+
+## Utilisation de l'IA
+
+Conformément à la section 8 du *Project Book*, nous signalons que ce projet a été réalisé avec l'aide d'un **assistant de code IA (Claude Code, d'Anthropic)**, utilisé pour :
+
+- proposer du code (API, app Flutter) et des tests, à partir de nos choix de conception et de la maquette Figma ;
+- relire les règles de sécurité et l'autorisation ;
+- rédiger la documentation (ce README, le document de conception, le rapport) et les schémas.
+
+Tout le code a été relu, testé (tests automatisés, émulateur et téléphone) et adapté par l'équipe, qui reste responsable de chaque ligne et peut l'expliquer et la modifier. La plupart des commits portent la mention `Co-Authored-By: Claude`, visible dans l’historique GitHub.
