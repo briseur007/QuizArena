@@ -18,6 +18,12 @@ class MainShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isTeacher = context.select((AuthBloc b) => b.state.user?.isTeacher ?? false);
+    final signedOut = context.select((AuthBloc b) => b.state.user == null);
+    // Déconnexion : l'utilisateur disparaît un instant avant la redirection vers
+    // la connexion. Sans ce garde, les onglets gardés en vie (IndexedStack) se
+    // reconstruiraient en version « étudiant » sans utilisateur.
+    if (signedOut) return const Scaffold(body: SizedBox.shrink());
+
     final items = [
       (AppIcons.book, 'Mes cours'),
       (AppIcons.chart, isTeacher ? 'Résultats' : 'Classement'),

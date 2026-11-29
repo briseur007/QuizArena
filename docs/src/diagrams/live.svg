@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#6544d8"/>
+    </marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#1f9d6b"/>
+    </marker>
+  </defs>
+  <style>
+    .h{fill:#6544d8}
+    .ht{font-size:11px;font-weight:700;fill:#fff;text-anchor:middle}
+    .life{stroke:#c9bff3;stroke-width:1.2;stroke-dasharray:4 3}
+    .m{stroke:#6544d8;stroke-width:1.4;marker-end:url(#a)}
+    .r{stroke:#1f9d6b;stroke-width:1.4;stroke-dasharray:5 3;marker-end:url(#g)}
+    .t{font-size:9.8px;fill:#242035}
+    .tg{font-size:9.8px;fill:#1f9d6b}
+  </style>
+  <rect width="760" height="300" fill="#fff"/>
+  <rect class="h" x="20" y="10" width="150" height="26" rx="6"/><text class="ht" x="95" y="27">Téléphone enseignant</text>
+  <rect class="h" x="235" y="10" width="150" height="26" rx="6"/><text class="ht" x="310" y="27">API (route SSE)</text>
+  <rect class="h" x="420" y="10" width="140" height="26" rx="6"/><text class="ht" x="490" y="27">Bus d'événements</text>
+  <rect class="h" x="600" y="10" width="140" height="26" rx="6"/><text class="ht" x="670" y="27">Téléphone étudiant</text>
+  <line class="life" x1="95" y1="36" x2="95" y2="292"/>
+  <line class="life" x1="310" y1="36" x2="310" y2="292"/>
+  <line class="life" x1="490" y1="36" x2="490" y2="292"/>
+  <line class="life" x1="670" y1="36" x2="670" y2="292"/>
+
+  <line class="m" x1="95" y1="60" x2="306" y2="60"/>
+  <text class="t" x="104" y="55">GET /quizzes/:id/live (Bearer)</text>
+  <text class="t" x="300" y="80" text-anchor="end">findVisibleQuiz : droits ? sinon 404</text>
+  <line class="m" x1="310" y1="86" x2="486" y2="86"/>
+  <text class="t" x="330" y="82">subscribe(quizId)</text>
+  <line class="r" x1="310" y1="104" x2="99" y2="104"/>
+  <text class="tg" x="120" y="100">200 text/event-stream · event: ready</text>
+
+  <line class="m" x1="670" y1="140" x2="314" y2="140"/>
+  <text class="t" x="420" y="135">POST /attempts/:id/submit</text>
+  <text class="t" x="300" y="166" text-anchor="end">correction serveur (finalize)</text>
+  <line class="m" x1="310" y1="166" x2="486" y2="166"/>
+  <text class="t" x="330" y="162">publish(attempt_submitted)</text>
+  <line class="r" x1="490" y1="184" x2="314" y2="184"/>
+  <text class="tg" x="330" y="198">listener → res.write()</text>
+  <line class="r" x1="310" y1="212" x2="99" y2="212"/>
+  <text class="tg" x="112" y="208">event: attempt_submitted</text>
+  <line class="m" x1="95" y1="240" x2="306" y2="240"/>
+  <text class="t" x="104" y="235">GET /quizzes/:id/report (rechargement discret)</text>
+  <line class="r" x1="310" y1="258" x2="99" y2="258"/>
+  <text class="tg" x="120" y="254">200 rapport à jour</text>
+  <text class="t" x="330" y="284">« : ping » toutes les 20 s · déconnexion → unsubscribe</text>
+</svg>

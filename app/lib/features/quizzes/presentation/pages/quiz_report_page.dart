@@ -37,7 +37,7 @@ class QuizReportPage extends StatelessWidget {
                 onRetry: () => context.read<QuizReportCubit>().load(quizId),
               ),
             ),
-            ReportStatus.success => _ReportContent(report: state.report!),
+            ReportStatus.success => _ReportContent(report: state.report!, live: state.live),
           },
         ),
       ),
@@ -46,9 +46,10 @@ class QuizReportPage extends StatelessWidget {
 }
 
 class _ReportContent extends StatefulWidget {
-  const _ReportContent({required this.report});
+  const _ReportContent({required this.report, required this.live});
 
   final QuizReport report;
+  final bool live;
 
   @override
   State<_ReportContent> createState() => _ReportContentState();
@@ -85,7 +86,14 @@ class _ReportContentState extends State<_ReportContent> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Tag.onPrimary(r.status == QuizStatus.closed ? 'RÉSULTATS DÉFINITIFS' : 'RÉSULTATS PROVISOIRES'),
+              Row(
+                children: [
+                  Tag.onPrimary(r.status == QuizStatus.closed ? 'RÉSULTATS DÉFINITIFS' : 'RÉSULTATS PROVISOIRES'),
+                  const Spacer(),
+                  // Temps réel : les copies remises apparaissent sans rafraîchir.
+                  if (widget.live && r.status != QuizStatus.closed) const _LiveBadge(),
+                ],
+              ),
               const SizedBox(height: 12),
               Row(
                 children: [
@@ -238,6 +246,30 @@ class _QuestionRate extends StatelessWidget {
           style: AppText.regular(10, color: AppColors.muted),
         ),
       ],
+    );
+  }
+}
+
+/// Pastille « EN DIRECT » : le rapport se met à jour à chaque copie remise.
+class _LiveBadge extends StatelessWidget {
+  const _LiveBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Mise à jour en direct',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: const BoxDecoration(color: Color(0xFF4ADE80), shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text('EN DIRECT', style: AppText.bold(10, color: Colors.white)),
+        ],
+      ),
     );
   }
 }

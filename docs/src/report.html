@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>QuizArena — Rapport final</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="cover">
+  <div class="brand"><div class="logo">Q</div><div><strong style="font-size:16pt">QuizArena</strong><br><span class="muted">Quiz en classe · sujet T17</span></div></div>
+  <div class="title">
+    <h1>Rapport final</h1>
+    <div class="band"></div>
+    <p>Pour l'ingénieur qui reprend le projet : ce que fait le produit, comment il est construit et sécurisé,
+      ce qui est testé, et ce que nous ferions autrement.</p>
+  </div>
+  <table>
+    <tr><td>Cours</td><td>Advanced Mobile Development — Year 3 (Dr Lebian Wilfried Nikiema)</td></tr>
+    <tr><td>Version</td><td>v1.2.0 · jalon M4 (release candidate)</td></tr>
+    <tr><td>Équipe</td><td><!--TEAM--></td></tr>
+    <tr><td>Dépôt</td><td><a href="https://github.com/briseur007/QuizArena">github.com/briseur007/QuizArena</a></td></tr>
+    <tr><td>API en ligne</td><td><a href="https://quizarena-api-u7n3.onrender.com/health">quizarena-api-u7n3.onrender.com</a></td></tr>
+    <tr><td>APK</td><td><a href="https://github.com/briseur007/QuizArena/releases/latest">github.com/briseur007/QuizArena/releases/latest</a></td></tr>
+  </table>
+</div>
+
+<section>
+  <h2>1. Ce que fait le produit</h2>
+  <p>QuizArena sert aux quiz rapides en classe. L'<b>enseignant</b> crée un cours et invite ses étudiants par un code ou un lien,
+    écrit un QCM (4 réponses par question, durée, nombre de tentatives, horaires facultatifs), le publie, suit les remises en direct
+    et lit le rapport par question et par étudiant. L'<b>étudiant</b> rejoint le cours, passe le quiz contre un minuteur imposé par le serveur,
+    obtient sa note et la correction dès la remise, puis se situe dans le classement du quiz et du cours. Ses points le font monter de niveau.</p>
+  <div class="grid four">
+    <div class="shot"><img src="../screenshots/01-connexion.png"><span>Connexion, choix du rôle</span></div>
+    <div class="shot"><img src="../screenshots/02-accueil-etudiant.png"><span>Accueil étudiant : niveau, quiz à faire</span></div>
+    <div class="shot"><img src="../screenshots/03-quiz-en-cours.png"><span>Quiz : minuteur du serveur</span></div>
+    <div class="shot"><img src="../screenshots/04-resultats.png"><span>Note et correction</span></div>
+  </div>
+  <div class="grid four" style="margin-top:8pt">
+    <div class="shot"><img src="../screenshots/05-classement.png"><span>Classement (temps réel)</span></div>
+    <div class="shot"><img src="../screenshots/06-accueil-enseignant.png"><span>Accueil enseignant</span></div>
+    <div class="shot"><img src="../screenshots/07-editeur.png"><span>Éditeur : horaires, durée</span></div>
+    <div class="shot"><img src="../screenshots/08-rapport-direct.png"><span>Rapport « en direct »</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="grid four">
+    <div class="shot"><img src="../screenshots/09-invitation.png"><span>Inviter : code et lien</span></div>
+    <div class="shot"><img src="../screenshots/10-profil-niveau.png"><span>Profil : niveau et thème</span></div>
+    <div class="shot"><img src="../screenshots/11-accueil-sombre.png"><span>Mode sombre : correction</span></div>
+    <div class="shot"><img src="../screenshots/12-enseignant-sombre.png"><span>Mode sombre (enseignant)</span></div>
+  </div>
+  <h3>Fonctionnalités livrées</h3>
+  <table>
+    <tr><th>Exigé par la fiche T17</th><th>Où</th></tr>
+    <tr><td>QCM avec minuteur créés par l'enseignant</td><td>Éditeur (07), <code>POST /courses/:id/quizzes</code>, publication avec vérification de complétude</td></tr>
+    <tr><td>Rejoindre un cours avec un code</td><td>Code ou lien <code>/join/:code</code> ; code régénérable</td></tr>
+    <tr><td>Une seule tentative (sauf autorisation)</td><td><code>maxAttempts</code> + index unique partiel ; 409 <code>NO_ATTEMPT_LEFT</code></td></tr>
+    <tr><td>Correction automatique côté serveur</td><td><code>grading.ts</code> ; la bonne réponse ne sort qu'après la remise</td></tr>
+    <tr><td>Résultats par question et par étudiant</td><td>Rapport (08), copie détaillée de chaque étudiant</td></tr>
+    <tr><td>Classement</td><td>Agrégations MongoDB : par quiz (score puis durée) et cumul par cours</td></tr>
+    <tr><td>Fonctionnalité avancée : temps réel</td><td>Server-Sent Events : rapport et classement mis à jour sans rafraîchir (section 6)</td></tr>
+  </table>
+  <p class="small">En plus : horaires d'ouverture et fermeture automatique, niveaux par paliers de points, thème clair / sombre,
+    sélection et suppression de quiz, modification du profil et du mot de passe, cache hors ligne des cours.</p>
+</section>
+
+<section>
+  <h2>2. Architecture</h2>
+  <figure><img src="diagrams/system.svg" alt="Architecture du système"><figcaption>Figure 1 — Système complet.</figcaption></figure>
+  <h3>API (<code>api/</code>)</h3>
+  <ul>
+    <li><b>Couches</b> : <code>routes.ts</code> déclare qui peut appeler chaque route (<code>requireAuth</code>, <code>requireRole</code>) ;
+      les contrôleurs valident avec Zod et traduisent en HTTP ; les services portent les règles métier et l'autorisation objet ;
+      les modèles Mongoose portent les index. Un module par ressource : <code>auth</code>, <code>courses</code>, <code>quizzes</code>, <code>attempts</code>, <code>live</code>.</li>
+    <li><b>Erreurs</b> : une seule forme <code>{error: {code, message, details?}}</code>, produite par un middleware unique ;
+      les services lèvent <code>notFound</code>, <code>conflict(message, code, details?)</code>, <code>unprocessable</code>.</li>
+    <li><b>Configuration</b> : <code>config/env.ts</code> valide les variables au démarrage (secret JWT de 32 caractères minimum, sinon l'API refuse de démarrer).</li>
+    <li><b>Correction paresseuse</b> : pas de tâche planifiée. Les tentatives expirées sont corrigées, et les quiz dont l'heure de fin est passée sont fermés,
+      au moment où quelqu'un les lit (<code>finalizeExpiredAttempts</code>, <code>closeEndedQuizzes</code>). Fonctionne sur un hébergeur gratuit qui s'endort.</li>
+  </ul>
+  <h3>App (<code>app/</code>)</h3>
+  <figure><img src="diagrams/app-layers.svg" alt="Couches de l'app"><figcaption>Figure 2 — Une feature, trois couches.</figcaption></figure>
+  <ul>
+    <li><b>Feature first</b> : <code>auth</code>, <code>courses</code>, <code>quizzes</code>, <code>attempts</code>, chacune en <code>domain</code> / <code>data</code> / <code>presentation</code>.
+      <code>core/</code> regroupe réseau (Dio, <code>AuthInterceptor</code>), erreurs (<code>Result</code> / <code>Failure</code>), stockage, DI, routeur, thème, widgets partagés et temps réel.</li>
+    <li><b>Composition</b> : un seul point, <code>core/di/injector.dart</code> (get_it). Les blocs reçoivent des contrats du domaine, remplacés par des mocks en test.</li>
+    <li><b>Navigation</b> : go_router, <code>StatefulShellRoute</code> à trois onglets ; la garde <code>appRedirect</code> dépend de l'état d'<code>AuthBloc</code>, du rôle, et d'une invitation en attente.</li>
+    <li><b>Configuration</b> : l'URL de l'API vient de <code>--dart-define=API_URL</code>.</li>
+  </ul>
+  <h3>Repris du lab, et changé</h3>
+  <table>
+    <tr><th style="width:50%">Repris</th><th>Changé, et pourquoi</th></tr>
+    <tr><td>Organisation <code>core/</code> + features en trois couches ; client Dio avec intercepteur de jeton ; <code>Result</code> / <code>Failure</code> ; get_it ; garde go_router ; découpe routes / controllers / services / models côté API.</td>
+      <td>Connexion <b>par rôle</b> (un compte enseignant ne se connecte pas côté étudiant) ; refresh <b>partagé</b> entre requêtes concurrentes ; erreurs 404 au lieu de 403 pour les objets d'autrui (ne pas révéler leur existence) ; questions dans une collection séparée pour pouvoir les projeter sans la bonne réponse ; correction paresseuse plutôt qu'un planificateur (hébergement gratuit).</td></tr>
+  </table>
+  <p class="small"><span class="todo">À vérifier par l'équipe : ajuster la colonne « Repris » selon le code du lab réellement copié.</span></p>
+</section>
+
+<section>
+  <h2>3. Sécurité</h2>
+  <h3>Flux d'authentification</h3>
+  <ol>
+    <li><b>Inscription / connexion</b> : mot de passe haché avec <b>Argon2id</b> ; connexion limitée par IP (rate limiting, 429). La réponse contient
+      un <b>jeton d'accès JWT</b> (15 min) et un <b>refresh token</b> aléatoire (30 jours) dont seule l'empreinte SHA-256 est stockée (collection <code>sessions</code>).</li>
+    <li><b>Stockage côté app</b> : les deux jetons dans <code>flutter_secure_storage</code> (Keystore Android).</li>
+    <li><b>Appels</b> : <code>AuthInterceptor</code> ajoute <code>Authorization: Bearer</code>. Sur 401, <b>un seul</b> appel à <code>/auth/refresh</code> est lancé :
+      les requêtes en échec attendent le même <code>Future</code>, puis sont rejouées avec le nouveau jeton.</li>
+    <li><b>Rotation</b> : chaque refresh supprime l'ancienne session et en crée une nouvelle ; un refresh token rejoué est refusé.</li>
+    <li><b>Déconnexion</b> : <code>POST /auth/logout</code> supprime la session ; le changement de mot de passe révoque les autres sessions.</li>
+  </ol>
+  <h3>Autorisation</h3>
+  <p>Deux niveaux. <b>Rôle</b> à la route (<code>requireRole('teacher')</code>, 403). <b>Objet</b> dans le service : chaque requête Mongo inclut le propriétaire
+    (<code>findOwnedQuiz(quizId, teacherId)</code>, <code>findOwnAttempt</code>) ou vérifie l'inscription au cours (<code>findVisibleQuiz</code>) ; sinon <b>404</b>.
+    Chaque ressource a au moins un test « l'utilisateur B ne touche pas aux données de A ».</p>
+  <h3>OWASP API Security Top 10 (2023)</h3>
+  <table>
+    <tr><th style="width:27%">Risque</th><th>Défense dans QuizArena</th></tr>
+    <tr><td>API1 · Broken Object Level Authorization</td><td>Propriétaire ou inscription vérifiés dans chaque service ; 404 pour l'objet d'autrui ; tests d'autorisation par ressource (cours, quiz, tentatives, rapport, flux SSE).</td></tr>
+    <tr><td>API2 · Broken Authentication</td><td>Argon2id ; JWT court ; refresh token haché, à rotation, révocable ; rate limiting sur <code>/auth</code> ; confirmation de l'ancien mot de passe pour le changer.</td></tr>
+    <tr><td>API3 · Broken Object Property Level Authorization</td><td>DTO explicites (jamais le document brut) ; <code>passwordHash</code> en <code>select: false</code> ; projection sans <code>correctIndex</code> avant la remise ; Zod supprime les champs inconnus (le rôle ne peut pas être modifié par <code>PATCH /auth/me</code>).</td></tr>
+    <tr><td>API4 · Unrestricted Resource Consumption</td><td>Pagination plafonnée à 50 ; corps limité à 100 ko ; textes bornés (500 caractères) ; 50 questions au plus ; battement SSE et désabonnement à la déconnexion.</td></tr>
+    <tr><td>API5 · Broken Function Level Authorization</td><td><code>requireRole</code> sur toutes les routes enseignant / étudiant ; tests 403 (un étudiant qui crée un cours ou un quiz).</td></tr>
+    <tr><td>API6 · Unrestricted Access to Sensitive Business Flows</td><td>Une tentative en cours par étudiant (index unique partiel) ; nombre de tentatives contrôlé ; remise conditionnelle (<code>status: 'in_progress'</code>) : deux remises simultanées n'en donnent qu'une ; minuteur serveur.</td></tr>
+    <tr><td>API7 · Server Side Request Forgery</td><td>Sans objet : l'API n'appelle aucune URL fournie par un utilisateur.</td></tr>
+    <tr><td>API8 · Security Misconfiguration</td><td>helmet ; CORS configurable ; variables validées au démarrage ; erreurs 500 sans détail ni pile ; aucun secret dans Git (<code>.env</code>, clé de signature ignorés ; secret JWT généré par Render).</td></tr>
+    <tr><td>API9 · Improper Inventory Management</td><td>Une seule version d'API ; table des routes dans le README et <code>api/requests.http</code> à jour.</td></tr>
+    <tr><td>API10 · Unsafe Consumption of APIs</td><td>Sans objet : aucune API tierce consommée.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>4. Gestion d'état : deux blocs en détail</h2>
+  <h3>QuizPlayBloc — passer un quiz (écran 03)</h3>
+  <table>
+    <tr><th style="width:24%">Événement</th><th style="width:16%">Transformer</th><th>Effet</th></tr>
+    <tr><td><code>PlayStarted(quizId)</code></td><td><code>droppable</code></td><td><code>POST /quizzes/:id/attempts</code> ; reprend une tentative en cours ; lance le ticker d'une seconde.</td></tr>
+    <tr><td><code>PlayAnswerSelected(index)</code></td><td><code>sequential</code></td><td><b>Mise à jour optimiste</b> : le choix s'affiche, puis <code>PUT /attempts/:id/answers</code> ; en cas d'échec, <b>rollback</b> vers la réponse précédente et message. <code>sequential</code> garantit que le serveur reçoit les réponses dans l'ordre des appuis.</td></tr>
+    <tr><td><code>PlayQuestionChanged(index)</code></td><td>par défaut</td><td>Navigation entre questions, bornée.</td></tr>
+    <tr><td><code>PlaySubmitted(auto)</code></td><td><code>droppable</code></td><td>Remise unique même en cas de double appui ; à zéro, envoi automatique une seule fois.</td></tr>
+    <tr><td><code>_PlayTicked</code> (privé)</td><td>par défaut</td><td>Recalcule le temps restant à partir de <code>expiresAt</code> (serveur), pas d'un compteur local.</td></tr>
+  </table>
+  <p><b>État</b> : <code>status</code> (<code>loading</code>, <code>loadFailure</code>, <code>inProgress</code>, <code>submitting</code>, <code>submitted</code>),
+    <code>attempt</code>, <code>answers</code> (affichées, y compris optimistes), <code>saved</code> (confirmées par le serveur), <code>currentIndex</code>,
+    <code>remaining</code>, <code>message</code>. Séparer <code>answers</code> et <code>saved</code> permet d'afficher une pastille « enregistrée » par question.
+    Horloge et ticker sont injectables : les tests avancent le temps sans attendre.</p>
+  <h3>CoursesBloc — liste des cours (écrans 02 et 06)</h3>
+  <table>
+    <tr><th style="width:30%">Événement</th><th style="width:16%">Transformer</th><th>Effet</th></tr>
+    <tr><td><code>CoursesRequested(refresh)</code></td><td><code>droppable</code></td><td><b>Cache puis réseau</b> : la dernière liste connue s'affiche tout de suite (<code>fromCache: true</code>), puis la réponse du serveur la remplace. Hors ligne, les données restent affichées avec un message.</td></tr>
+    <tr><td><code>CourseJoinRequested(code)</code></td><td><code>droppable</code></td><td>Validation locale (4 à 10 caractères), puis <code>POST /courses/join</code> ; le cours rejoint passe en tête.</td></tr>
+    <tr><td><code>CourseCreateRequested</code> · <code>CourseCodeRegenerateRequested</code></td><td><code>droppable</code></td><td>Création, nouveau code ; un double appui ne crée pas deux cours.</td></tr>
+    <tr><td><code>CourseActionAcknowledged</code></td><td>par défaut</td><td>Remet <code>action</code> à <code>idle</code> après l'affichage du message.</td></tr>
+  </table>
+  <p><b>État</b> : deux axes indépendants. <code>status</code> (chargement de la liste : <code>initial</code>, <code>loading</code>, <code>success</code>, <code>failure</code>)
+    et <code>action</code> (opération en cours : <code>idle</code>, <code>inProgress</code>, <code>success</code>, <code>failure</code>). Un échec de « rejoindre » n'efface donc pas la liste affichée.
+    C'est un Bloc et non un Cubit pour pouvoir choisir un transformer par événement.</p>
+  <h3>Et le temps réel</h3>
+  <p><code>QuizReportCubit</code> et <code>LeaderboardCubit</code> s'abonnent au flux du quiz ; un <code>CoalescingRefresher</code> transforme une rafale
+    d'événements en deux rechargements au plus. Le rechargement est <b>discret</b> : pas d'écran de chargement, et l'affichage reste en place si la requête échoue.</p>
+</section>
+
+<section>
+  <h2>5. Tests</h2>
+  <table>
+    <tr><th style="width:18%">Suite</th><th style="width:12%">Nombre</th><th>Ce qui est couvert, et comment</th></tr>
+    <tr><td>API · intégration</td><td><!--API_TESTS--></td><td>Vitest + Supertest sur une vraie base MongoDB en mémoire (mongodb-memory-server), vidée après chaque test. Auth (inscription, connexion par rôle, rotation du refresh, rejeu d’un ancien token qui révoque la session, déconnexion, 429), cours et invitations, quiz (brouillon, publication, complétude, horaires), tentatives (minuteur, délai de grâce, remise tardive, deux démarrages simultanés), absence de <code>correctIndex</code> avant la remise, classements, niveaux, suppression, format d'erreur, flux SSE (vrai serveur HTTP + <code>fetch</code>). Au moins un test d'autorisation par ressource.</td></tr>
+    <tr><td>App · unitaires et blocs</td><td><!--APP_TESTS--></td><td><code>bloc_test</code> + <code>mocktail</code> pour chaque bloc et cubit avec logique (succès et échec) : optimiste et rollback, transformers, cache puis réseau, minuteur avec horloge injectée, temps réel (événements simulés). Garde de navigation et invitations, formats, erreurs réseau, lecture du flux SSE.</td></tr>
+    <tr><td>App · widgets</td><td>inclus</td><td>Formulaire de connexion (erreurs sous les champs), éditeur de quiz, feuille d'invitation, bandeau d'invitation.</td></tr>
+    <tr><td>CI</td><td>—</td><td>GitHub Actions à chaque push et pull request : <code>tsc --noEmit</code> et tests de l'API ; <code>dart format</code>, <code>flutter analyze</code>, <code>flutter test</code>.</td></tr>
+  </table>
+  <p><b>Des tests qui échouent quand le code casse.</b> Exemple vécu pendant la fonctionnalité avancée : sur téléphone, le flux SSE ne déclenchait rien,
+    alors que les tests passaient. Ils fournissaient un <code>Stream&lt;List&lt;int&gt;&gt;</code>, Dio un <code>Stream&lt;Uint8List&gt;</code>. Nous avons ajouté un test avec le type réel :
+    rouge sans la correction (<code>Utf8Decoder is not a subtype of StreamTransformer&lt;Uint8List, String&gt;</code>), vert avec.</p>
+  <h3>Non testé, et pourquoi</h3>
+  <ul>
+    <li><b>Tests de bout en bout sur appareil</b> (integration_test) : vérifiés à la main sur émulateur et téléphone ; coût de mise en place jugé trop élevé pour le calendrier.</li>
+    <li><b>Reconnexion SSE réelle</b> (coupure réseau) : la stratégie d'attente et la reprise sont testées unitairement, la coupure physique ne l'est pas.</li>
+    <li><b>Rendu visuel</b> (golden tests) des deux thèmes : vérifié par captures, pas automatisé.</li>
+    <li><b>Charge</b> : pas de test de montée en charge ; une classe (≈ 50 étudiants) reste loin des limites d'une instance.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>6. Fonctionnalité avancée : le temps réel</h2>
+  <p><b>Objectif</b> (fiche T17 : « real-time live quiz mode ») : une action faite sur un appareil apparaît sur un autre sans rafraîchir.
+    Quand un étudiant commence ou remet un quiz, ou que l'enseignant le ferme, le rapport de l'enseignant et le classement des étudiants se mettent à jour,
+    et une pastille « EN DIRECT » le signale.</p>
+  <figure><img src="diagrams/live.svg" alt="Séquence temps réel"><figcaption>Figure 3 — Une remise déclenche le rechargement du rapport chez l'enseignant.</figcaption></figure>
+  <h3>Conception</h3>
+  <ul>
+    <li><b>Server-Sent Events plutôt que WebSocket</b> : le flux ne va que du serveur vers l'app ; SSE passe par HTTP simple, garde l'authentification
+      <code>Bearer</code> et l'intercepteur existant, et ne demande aucune bibliothèque côté serveur.</li>
+    <li><b>Des événements sans données</b> : <code>{type, quizId, at}</code>, ni nom ni note. L'app recharge ensuite les routes habituelles, qui appliquent
+      leurs propres règles : le temps réel n'ouvre aucune nouvelle surface d'attaque, et un événement manqué n'a pas d'effet durable.</li>
+    <li><b>Côté API</b> : un bus <code>EventEmitter</code> par quiz (<code>live.bus.ts</code>), alimenté par la correction (<code>finalize</code>, qui couvre aussi
+      les tentatives expirées), le démarrage et la fermeture. La route <code>GET /quizzes/:id/live</code> vérifie les droits <em>avant</em> d'ouvrir le flux, envoie un
+      battement toutes les 20 s et se désabonne à la déconnexion.</li>
+    <li><b>Côté app</b> : contrat <code>LiveUpdates</code> dans <code>core/live</code>, implémentation <code>SseLiveUpdates</code> (Dio en flux). Reconnexion
+      1 s, 2 s, 4 s… jusqu'à 30 s ; arrêt sur 404 ; connexion jugée morte après 50 s de silence ; après une reconnexion, rechargement pour rattraper les événements manqués.</li>
+  </ul>
+  <h3>Difficultés</h3>
+  <ul>
+    <li><b>Typage du flux Dio</b> : voir section 5. L'erreur était avalée par la boucle de reconnexion ; nous journalisons maintenant la cause.</li>
+    <li><b>Tester un flux qui ne se termine pas</b> : Supertest attend la fin de la réponse. Les tests SSE démarrent un vrai serveur HTTP sur un port libre et lisent le flux avec <code>fetch</code>.</li>
+    <li><b>Rafales</b> : 30 remises dans la même seconde donneraient 30 requêtes ; le regroupement les ramène à deux.</li>
+    <li><b>Web</b> : l'adaptateur web de Dio ne lit pas une réponse au fil de l'eau ; la version web recharge toutes les 10 s.</li>
+  </ul>
+  <h3>Limites</h3>
+  <p>Le bus est en mémoire : correct pour une instance (Render gratuit), insuffisant avec plusieurs instances, où il faudrait Redis pub/sub ou les change streams de MongoDB.
+    Le jeton est vérifié à l'ouverture du flux : une connexion ouverte survit à l'expiration du jeton d'accès jusqu'à la prochaine reconnexion.</p>
+</section>
+
+<section>
+  <h2>7. Trois décisions que nous prendrions autrement</h2>
+  <ol>
+    <li><b>Commencer par le flux temps réel, pas le finir.</b> La fonctionnalité avancée est arrivée au dernier jalon ; elle a révélé un bug de typage
+      qu'aucun test ne voyait. L'intégrer dès M2, sur un écran simple, l'aurait éprouvée sur téléphone pendant des semaines.</li>
+    <li><b>Des tests de bout en bout sur appareil dès le départ.</b> Nos tests de blocs utilisent des doublures ; le bug SSE prouve qu'une partie des
+      erreurs n'apparaît qu'avec les vraies bibliothèques. Un petit scénario <code>integration_test</code> (connexion, passer un quiz) lancé en CI sur émulateur aurait coûté une journée.</li>
+    <li><b>Un modèle de données des questions versionné.</b> Un quiz publié est figé (409 <code>QUIZ_PUBLISHED</code>) pour protéger les notes. Copier les
+      questions dans la tentative au démarrage permettrait de corriger une coquille après publication sans fausser les copies déjà remises.</li>
+  </ol>
+
+  <h2 style="margin-top:16pt">8. Contributions individuelles</h2>
+  <p class="small muted">Un paragraphe écrit par chaque membre sur son propre travail, avec les liens vers ses principales pull requests
+    (<a href="https://github.com/briseur007/QuizArena/pulls?q=is%3Apr">liste des PR</a>).</p>
+  <!--CONTRIBUTIONS-->
+
+  <h3>Outils d'IA</h3>
+  <p>Nous avons utilisé un assistant de code (Claude Code) pour proposer du code, des tests et de la documentation, que nous avons relus, testés et adaptés.
+    Utilisations principales : génération d'une grande partie du code de l'API et de l'app à partir de nos choix de conception et de la maquette, écriture des tests, revue des règles de sécurité, rédaction de la documentation et des schémas. Tout le code présenté a été compris, testé et peut être modifié en direct.</p>
+</section>
+
+<section class="flow">
+  <h2>Annexe · Reprendre le projet</h2>
+  <pre>git clone https://github.com/briseur007/QuizArena && cd QuizArena
+cd api && copy .env.example .env   # MONGODB_URI, JWT_ACCESS_SECRET (32+ caractères)
+npm install && npm run seed && npm run dev      # http://localhost:3000/health
+npm test                                        # base en mémoire, rien à installer
+cd ../app && flutter pub get
+flutter run --dart-define=API_URL=http://10.0.2.2:3000   # émulateur Android
+flutter test</pre>
+  <p>Comptes de démonstration (mot de passe <code>QuizArena2026!</code>) : enseignant <code>nikiema@quizarena.bf</code>, étudiante <code>amina@quizarena.bf</code>.
+    Déploiement : <code>render.yaml</code> (Render, déploiement manuel après une fusion qui touche <code>api/</code>) et MongoDB Atlas ; APK signé publié dans les releases GitHub sous le nom <code>QuizArena.apk</code>.</p>
+</section>
+
+</body>
+</html>

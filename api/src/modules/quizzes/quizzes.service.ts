@@ -9,6 +9,7 @@ import { User } from '../auth/user.model.js';
 import { Course } from '../courses/course.model.js';
 import { findAccessibleCourse, findOwnedCourse, studentCourseIds } from '../courses/courses.service.js';
 import { Enrollment } from '../courses/enrollment.model.js';
+import { publish as publishLive } from '../live/live.bus.js';
 import { Question } from './question.model.js';
 import { Quiz } from './quiz.model.js';
 import { OPTION_COUNT, type QuizDraftInput, type listQuizzesQuery } from './quizzes.schemas.js';
@@ -316,6 +317,7 @@ export async function close(user: AuthUser, quizId: string) {
   if (quiz.status !== 'open') throw conflict('Seul un quiz ouvert peut être fermé', 'QUIZ_NOT_OPEN');
   quiz.set({ status: 'closed', closedAt: new Date() });
   await quiz.save();
+  publishLive(quiz._id.toString(), 'quiz_closed');
   return (await toSummaries([quiz], user))[0];
 }
 

@@ -219,13 +219,26 @@ class _TeacherHomeViewState extends State<TeacherHomeView> {
                       fontSize: 14,
                       onPressed: () => _openEditor(Routes.newQuiz(courseId: course.id, courseName: course.name)),
                     ),
+                    // Temps réel : le rapport d'un quiz ouvert se met à jour à chaque copie remise.
                     InkWell(
-                      onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Le mode live arrive avec la fonctionnalité avancée (M4).')),
-                      ),
+                      onTap: () {
+                        final open = context
+                            .read<QuizListCubit>()
+                            .state
+                            .quizzes
+                            .where((q) => q.status == QuizStatus.open)
+                            .firstOrNull;
+                        if (open != null) {
+                          context.go(Routes.report(open.id));
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Publie un quiz : son rapport suivra les remises en direct.')),
+                          );
+                        }
+                      },
                       child: InfoLine(
                         icon: AppIcons.clock,
-                        text: 'Mode live · animer un quiz en temps réel',
+                        text: 'En direct · suivre les remises du quiz ouvert',
                         color: AppColors.primary,
                       ),
                     ),

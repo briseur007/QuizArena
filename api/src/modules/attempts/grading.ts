@@ -1,4 +1,5 @@
 import type { Types } from 'mongoose';
+import { publish } from '../live/live.bus.js';
 import { Question } from '../quizzes/question.model.js';
 import { Attempt, type AttemptDoc } from './attempt.model.js';
 
@@ -43,11 +44,14 @@ export async function finalize(attempt: AttemptDoc, now = new Date()): Promise<A
   const submittedAt = new Date(Math.min(now.getTime(), attempt.expiresAt.getTime()));
   const durationSeconds = Math.max(0, Math.round((submittedAt.getTime() - attempt.startedAt.getTime()) / 1000));
 
-  return Attempt.findOneAndUpdate(
+  const graded = await Attempt.findOneAndUpdate(
     { _id: attempt._id, status: 'in_progress' },
     { status: 'submitted', submittedAt, score, total: questions.length, durationSeconds },
     { returnDocument: 'after' },
   );
+  // Temps réel : le rapport de l'enseignant et le classement se mettent à jour.
+  if (graded) publish(graded.quizId.toString(), 'attempt_submitted');
+  return graded;
 }
 
 /**

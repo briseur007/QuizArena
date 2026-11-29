@@ -3,6 +3,7 @@ import { requireAuth, requireRole } from './middlewares/auth.js';
 import * as attempts from './modules/attempts/attempts.controller.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import * as courses from './modules/courses/courses.controller.js';
+import * as live from './modules/live/live.controller.js';
 import * as quizzes from './modules/quizzes/quizzes.controller.js';
 
 /**
@@ -36,6 +37,7 @@ export function apiRoutes(authLimiter: RequestHandler) {
   router.post('/quizzes/:id/close', ...teacher, quizzes.close);
   router.get('/quizzes/:id/report', ...teacher, quizzes.report);
   router.get('/quizzes/:id/leaderboard', requireAuth, attempts.quizLeaderboard);
+  router.get('/quizzes/:id/live', requireAuth, live.stream); // temps réel (SSE)
   router.post('/quizzes/:id/attempts', ...student, attempts.start);
 
   // Tentatives (« me/latest » avant « :id »)
