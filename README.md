@@ -17,7 +17,6 @@ L'application a aussi été développée avec l'aide d'un assistant de code IA (
 
 - **Télécharger l'app Android** : [QuizArena.apk](https://github.com/briseur007/QuizArena/releases/latest/download/QuizArena.apk) · [page des versions](https://github.com/briseur007/QuizArena/releases)
 - **API en ligne** : https://quizarena-api-u7n3.onrender.com (contrôle : [`/health`](https://quizarena-api-u7n3.onrender.com/health))
-- Vidéo démo : _à venir_
 - **Documents** : [conception](docs/design.pdf) · [rapport final](docs/report.pdf) · [captures d'écran](docs/screenshots/)
 
 ## Installer l'app sur un téléphone
