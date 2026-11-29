@@ -38,7 +38,6 @@ const fills = {
     .map((m) => `<tr><td>${esc(m.name)}</td><td>${esc(m.roles)}</td><td>${esc(m.work)}</td></tr>`)
     .join('')}</table>${team.ai ? `<p class="small"><b>Outil :</b> ${esc(team.ai)}</p>` : ''}`,
   CONTRIBUTIONS: team.members.map((m) => `<h3>${esc(m.name)} — ${esc(m.roles)}</h3><p>${esc(m.contribution)}</p>`).join(''),
-  BOARD: esc(team.board),
   API_TESTS: team.apiTests,
   APP_TESTS: team.appTests,
   ENDPOINTS: endpointsTable(),

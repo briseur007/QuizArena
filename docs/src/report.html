@@ -90,13 +90,16 @@
     <li><b>Navigation</b> : go_router, <code>StatefulShellRoute</code> à trois onglets ; la garde <code>appRedirect</code> dépend de l'état d'<code>AuthBloc</code>, du rôle, et d'une invitation en attente.</li>
     <li><b>Configuration</b> : l'URL de l'API vient de <code>--dart-define=API_URL</code>.</li>
   </ul>
-  <h3>Repris du lab, et changé</h3>
+  <h3>Repris du TP « Secure Todo », et changé</h3>
   <table>
-    <tr><th style="width:50%">Repris</th><th>Changé, et pourquoi</th></tr>
-    <tr><td>Organisation <code>core/</code> + features en trois couches ; client Dio avec intercepteur de jeton ; <code>Result</code> / <code>Failure</code> ; get_it ; garde go_router ; découpe routes / controllers / services / models côté API.</td>
-      <td>Connexion <b>par rôle</b> (un compte enseignant ne se connecte pas côté étudiant) ; refresh <b>partagé</b> entre requêtes concurrentes ; erreurs 404 au lieu de 403 pour les objets d'autrui (ne pas révéler leur existence) ; questions dans une collection séparée pour pouvoir les projeter sans la bonne réponse ; correction paresseuse plutôt qu'un planificateur (hébergement gratuit).</td></tr>
+    <tr><th style="width:12%"></th><th style="width:44%">Repris du TP</th><th>Changé, et pourquoi</th></tr>
+    <tr><td><b>API</b></td>
+      <td>Découpe routes / controllers / services / models par module ; <code>AppError</code> et un gestionnaire d'erreurs unique au format <code>{error: {code, message, details}}</code> ; variables d'environnement validées par Zod au démarrage ; Argon2id et même message pour « e-mail inconnu » et « mauvais mot de passe » ; helmet, CORS, corps JSON limité à 100 ko, rate limit sur <code>/auth</code> ; refresh token stocké haché (SHA-256) et rotation par mise à jour atomique ; réponse 404 pour l'objet d'un autre utilisateur (BOLA) ; tests d'intégration avec supertest.</td>
+      <td><b>Rôles</b> enseignant / étudiant (<code>requireRole</code>) : le TP n'a qu'un type d'utilisateur. <b>Une session par connexion</b> (collection <code>sessions</code>, index TTL) dont le hash change à chaque refresh, au lieu d'une famille de tokens ; un ancien token rejoué supprime la session. Connexion avec un <b>hash factice</b> quand l'e-mail est inconnu : le temps de réponse ne révèle pas si le compte existe. <b>Vitest + mongodb-memory-server</b> au lieu de <code>node:test</code> et d'une base <code>todo_test</code> : aucune base MongoDB à installer pour les tests et la CI. <code>tsx</code> en développement et compilation <code>tsc</code> vers <code>dist/</code> pour Render ; <code>jsonwebtoken</code> au lieu de <code>jose</code> ; routes sans préfixe <code>/api/v1</code>, réponses sans enveloppe <code>data</code>. Côté métier : questions dans une collection séparée pour les projeter sans la bonne réponse ; correction paresseuse plutôt qu'un planificateur (hébergement gratuit).</td></tr>
+    <tr><td><b>App</b></td>
+      <td>Organisation <code>core/</code> + features en trois couches ; <code>Failure</code> scellées et <code>Result</code> ; intercepteur Dio qui ajoute le jeton et fait le refresh silencieux ; jetons dans <code>flutter_secure_storage</code> ; get_it comme point d'assemblage ; go_router avec <code>refreshListenable</code> et une garde <code>redirect</code> ; tests avec bloc_test et mocktail.</td>
+      <td><b>Refresh partagé</b> : les requêtes qui reçoivent 401 en même temps attendent le même <code>Future</code>, au lieu d'un <code>QueuedInterceptor</code> ; les autres erreurs ne passent pas par une file. <b>Garde par rôle</b> et invitation en attente reprise après connexion. Pas de classes « use case » : les blocs dépendent directement des contrats de dépôt du domaine. En plus du TP : cache des listes pour démarrer hors ligne, mode sombre (<code>ThemeCubit</code>), temps réel (SSE).</td></tr>
   </table>
-  <p class="small"><span class="todo">À vérifier par l'équipe : ajuster la colonne « Repris » selon le code du lab réellement copié.</span></p>
 </section>
 
 <section>
