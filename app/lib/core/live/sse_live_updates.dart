@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb, visibleForTesting;
 
 import 'live_updates.dart';
 
@@ -58,8 +58,9 @@ class SseLiveUpdates implements LiveUpdates {
           }
         } on TimeoutException {
           cancelToken?.cancel();
-        } catch (_) {
+        } catch (e) {
           // Coupure réseau pendant la lecture : on retente plus bas.
+          debugPrint('Temps réel : connexion perdue ($e)');
         }
         if (cancelled) return;
         controller.add(const LiveEvent(LiveEventType.disconnected));
@@ -86,7 +87,9 @@ class SseLiveUpdates implements LiveUpdates {
   @visibleForTesting
   static Stream<LiveEvent> parseSse(Stream<List<int>> bytes) async* {
     String? name;
-    await for (final line in bytes.transform(utf8.decoder).transform(const LineSplitter())) {
+    // Dio fournit un Stream<Uint8List> : sans cast, utf8.decoder (List<int>)
+    // échoue à l'exécution (covariance des génériques).
+    await for (final line in bytes.cast<List<int>>().transform(utf8.decoder).transform(const LineSplitter())) {
       if (line.isEmpty) {
         final type = _types[name];
         if (type != null) yield LiveEvent(type);

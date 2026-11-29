@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quiz_arena/core/live/coalescing_refresher.dart';
@@ -27,6 +28,12 @@ void main() {
         LiveEventType.attemptSubmitted,
         LiveEventType.quizClosed,
       ]);
+    });
+
+    test('accepte le Stream<Uint8List> que fournit Dio (cas réel sur téléphone)', () async {
+      final bytes = Stream<Uint8List>.fromIterable([utf8.encode('event: ready\ndata: {}\n\n')]);
+      final events = await SseLiveUpdates.parseSse(bytes).toList();
+      expect(events.single.type, LiveEventType.ready);
     });
 
     test('ignore les types inconnus et les commentaires', () async {
